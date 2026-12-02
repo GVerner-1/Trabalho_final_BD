@@ -18,7 +18,7 @@ CREATE TABLE `edicao_torneio` (
 CREATE TABLE `time` (
   `idTime` INT NOT NULL AUTO_INCREMENT,
   `nome` VARCHAR(100) NOT NULL,
-  `sigla` CHAR(3) NOT NULL,
+  `sigla` VARCHAR(3) NOT NULL,
   `curso` VARCHAR(100) NOT NULL,
   PRIMARY KEY (`idTime`),
   CONSTRAINT `uk_time_sigla` UNIQUE (`sigla`)
@@ -48,7 +48,7 @@ CREATE TABLE `usuario` (
 CREATE TABLE `inscricao_equipe` (
   `idEdicao_torneio` INT NOT NULL,
   `idTime` INT NOT NULL,
-  `grupo` VARCHAR(20) NOT NULL,
+  `grupo` VARCHAR(10) NOT NULL,
   `classificado` TINYINT NOT NULL DEFAULT 0,
   PRIMARY KEY (`idEdicao_torneio`, `idTime`),
   CONSTRAINT `ck_inscricao_classificado` CHECK (`classificado` IN (0, 1)),
@@ -64,7 +64,7 @@ CREATE TABLE `atleta` (
   `idAtleta` INT NOT NULL AUTO_INCREMENT,
   `idTime` INT NOT NULL,
   `nome` VARCHAR(100) NOT NULL,
-  `matricula` VARCHAR(20) NOT NULL,
+  `matricula` VARCHAR(10) NOT NULL,
   `numero_camisa` INT NOT NULL,
   `posicao` ENUM('Goleiro', 'Fixo', 'Ala', 'Pivo') NOT NULL,
   PRIMARY KEY (`idAtleta`),
@@ -119,16 +119,16 @@ CREATE TABLE `partida_arbitro` (
 ) ENGINE=InnoDB;
 
 CREATE TABLE `sumula_evento` (
-  `idEvento` INT NOT NULL AUTO_INCREMENT,
+  `idSumula_evento` INT NOT NULL AUTO_INCREMENT,
   `idPartida` INT NOT NULL,
   `idAtleta` INT NOT NULL,
   `tipo_evento` ENUM('Gol', 'Cartao_Amarelo', 'Cartao_Vermelho', 'Falta') NOT NULL,
-  `periodo` ENUM('1° Tempo', '2° Tempo', 'Prorrogação', 'Pênaltis') NOT NULL,
   `minuto_jogo` INT NOT NULL,
-  `motivo_ocorrencia` VARCHAR(255) NULL,
-  `jogos_suspensao` INT NOT NULL DEFAULT 0,
+  `motivo_ocorrencia` VARCHAR(150) NULL,
+  `jogos_suspensao` TINYINT NOT NULL DEFAULT 0,
   `status_suspensao` ENUM('Nao_aplicavel', 'Pendente', 'Cumprida') NOT NULL DEFAULT 'Nao_aplicavel',
-  PRIMARY KEY (`idEvento`),
+  `periodo` ENUM('1° Tempo', '2° Tempo', 'Prorrogação', 'Pênaltis') NOT NULL,
+  PRIMARY KEY (`idSumula_evento`),
   CONSTRAINT `ck_sumula_minuto` CHECK (`minuto_jogo` >= 0),
   CONSTRAINT `ck_sumula_suspensao` CHECK (`jogos_suspensao` >= 0),
   CONSTRAINT `fk_sumula_partida`
