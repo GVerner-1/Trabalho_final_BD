@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env menu.js"
+    "start": "node --env-file-if-exists=.env js/menu.js"
   },
   "engines": {
     "node": ">=22.9.0"

@@ -2,10 +2,19 @@
 
 Este é o módulo de inscrição de atletas e consulta de elencos da Entrega 2. Ele roda no terminal. Cada atleta pertence a um time e cada time pode ter até 15 atletas. O Node.js executa o SQL diretamente nas funções acionadas pelo menu. Os cadastros ficam no MySQL entre uma execução e outra.
 
+## Pastas do projeto
+
+| Pasta | Conteúdo |
+| --- | --- |
+| [js/](js/) | Menu do terminal, leitura dos campos e operações de times e atletas. |
+| [sql/](sql/) | Esquema mínimo do CRUD e scripts de criação e carga do banco completo. |
+| [docs/](docs/) | PDF dos requisitos e da matriz de rastreabilidade. |
+| [modelo/](modelo/) | Modelo do MySQL Workbench, cópia de segurança e imagem do diagrama. |
+
 ## Como executar
 
 1. Use Node.js 22.9 ou superior e um servidor MySQL 8 em execução.
-2. Se você já importou o banco `futsal_db` do trabalho, pode usar os times e atletas que já estão nele. Para começar com um banco vazio, abra `esquema.sql` no MySQL Workbench e execute o arquivo. Ele cria o banco e as duas tabelas necessárias com `IF NOT EXISTS`.
+2. Se você já importou o banco `futsal_db` do trabalho, pode usar os times e atletas que já estão nele. Para começar com um banco vazio, abra `sql/esquema.sql` no MySQL Workbench e execute o arquivo. Ele cria o banco e as duas tabelas necessárias com `IF NOT EXISTS`.
 3. Abra o PowerShell na pasta deste projeto e execute os comandos abaixo.
 
 ```powershell
@@ -35,21 +44,21 @@ As opções **2** e **3** permitem listar os times e editar nome, sigla e curso.
 
 ## O que cada parte faz
 
-### `menu.js` — conexão e escolha da operação
+### `js/menu.js` — conexão e escolha da operação
 
 - `mysql.createConnection` abre a conexão usando a configuração do `.env`. A mesma conexão atende às escolhas feitas durante a sessão.
 - O objeto `acoes` associa cada número do menu a uma função. As opções de edição passam `true` para abrir o cadastro existente.
 - O laço `while` lê as escolhas até o usuário digitar **0**. Se uma operação falhar, o menu mostra o motivo. Por exemplo, o MySQL impede a exclusão de um atleta citado em uma súmula.
 - O bloco `finally` encerra a conexão. Ao terminar, o programa também fecha a entrada do terminal.
 
-### `entrada.js` — leitura e validação
+### `js/entrada.js` — leitura e validação
 
 - `ler` apresenta a pergunta, espera uma linha e remove os espaços das pontas. Durante a edição, uma resposta vazia conserva o valor atual.
 - `texto` exige um valor preenchido e confere o limite de caracteres. A matrícula passa por essa função como texto.
 - `inteiro` aceita dígitos e verifica os limites do campo. Os IDs começam em 1. A camisa vai de 1 a 99.
 - `fecharEntrada` libera o terminal ao sair.
 
-### `times.js` — cadastro de equipes
+### `js/times.js` — cadastro de equipes
 
 | Função | Como funciona |
 | --- | --- |
@@ -57,7 +66,7 @@ As opções **2** e **3** permitem listar os times e editar nome, sigla e curso.
 | `salvarTime` | Lê nome, sigla e curso. No cadastro, usa `INSERT` e mostra o novo ID. Na edição, busca os dados atuais e usa `UPDATE ... WHERE idTime = ?`. |
 | `excluirTime` | Executa `DELETE` para o ID informado. A chave estrangeira protege um time que ainda tem atletas ou outros vínculos no banco completo. |
 
-### `atletas.js` — inscrição e elenco
+### `js/atletas.js` — inscrição e elenco
 
 | Função | Como funciona |
 | --- | --- |
@@ -69,14 +78,14 @@ A inscrição e a transferência precisam conferir a última vaga antes de grava
 
 Os sinais `?` nos comandos SQL marcam os lugares dos valores. Por exemplo, em `DELETE FROM atleta WHERE idAtleta = ?`, o Node.js envia o ID separadamente ao chamar `banco.execute`. A cláusula `WHERE` limita a exclusão ao atleta escolhido.
 
-### `esquema.sql` — estrutura do banco
+### `sql/esquema.sql` — estrutura do banco
 
 - `time` guarda ID, nome, sigla de até três caracteres e curso.
 - `atleta` guarda ID, time, nome, matrícula, número da camisa e posição.
 - `PRIMARY KEY` identifica cada registro. `AUTO_INCREMENT` gera os IDs. `FOREIGN KEY` exige um time existente para cada atleta.
 - `UNIQUE` impede siglas repetidas, matrículas repetidas e duas camisas iguais no mesmo time. `CHECK` limita a camisa ao intervalo de 1 a 99. `ENUM` define as quatro posições possíveis.
 
-O esquema acompanha as duas tabelas de `ddl_futsal.sql` do ZIP. Há uma diferença entre as referências. Esse DDL aceita matrículas de até 20 caracteres, enquanto o PDF e o modelo do Workbench indicam 10. O menu usa o limite de 20 do DDL. Se seu banco foi criado pelo modelo de 10, o próprio MySQL aplica esse limite.
+O esquema acompanha as duas tabelas de `sql/ddl_futsal.sql` do ZIP. Há uma diferença entre as referências. Esse DDL aceita matrículas de até 20 caracteres, enquanto o PDF e o modelo do Workbench indicam 10. O menu usa o limite de 20 do DDL. Se seu banco foi criado pelo modelo de 10, o próprio MySQL aplica esse limite.
 
 ### Arquivos de configuração
 
