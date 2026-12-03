@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <script>
+    // Avisa quando a página é aberta sem os arquivos que precisam ficar na mesma pasta.
+    var faltando = []
+    addEventListener('load', function () {
+      if (!faltando.length) return
+      document.body.insertAdjacentHTML('afterbegin', '<p style="margin:0;padding:12px 16px;background:#fde8e8;color:#7a1220;font:16px sans-serif">'
+        + 'Faltam arquivos na mesma pasta desta página: ' + faltando.join(', ') + '.</p>')
+    })
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visitante – Futsal universitário</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap"></noscript>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='5' width='30' height='22' rx='4' fill='%23123f8c'/%3E%3Cpath d='M16 7v18' stroke='white' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="estilo.css" onerror="faltando.push('estilo.css')">
+  <link rel="stylesheet" href="perfis.css" onerror="faltando.push('perfis.css')">
+</head>
+<body>
+  <header class="topo">
+    <h1>Futsal universitário</h1>
+    <p>Consulta de partidas, times e elencos</p>
+    <span class="topo-usuario">Visitante <a href="login.html">Sair</a></span>
+  </header>
+
+  <main class="pagina">
+    <p class="faixa">Você está como visitante: pode consultar partidas, times e elencos, mas não pode alterar dados.</p>
+
+    <nav class="alternar" role="tablist" aria-label="O que mostrar">
+      <button type="button" role="tab" data-aba="partidas">Partidas</button>
+      <button type="button" role="tab" data-aba="times">Times</button>
+    </nav>
+
+    <section id="aba-partidas" class="aba" role="tabpanel" hidden>
+      <div class="filtro"><label>Torneio <select id="sel-torneio"></select></label></div>
+      <div class="quadra"><div class="quadra-texto" id="torneio-info"></div></div>
+
+      <div class="painel">
+        <div class="painel-topo"><h3>Fase final</h3></div>
+        <div class="chave" id="chave"></div>
+      </div>
+      <div id="classificacao"></div>
+      <div class="painel">
+        <div class="painel-topo"><h3>Artilharia</h3></div>
+        <table id="tb-artilharia"></table>
+      </div>
+      <div class="painel">
+        <div class="painel-topo"><h3>Jogos da fase de grupos</h3></div>
+        <table id="tb-grupos"></table>
+      </div>
+    </section>
+
+    <section id="aba-times" class="aba" role="tabpanel" hidden>
+      <div class="layout">
+        <aside class="lateral">
+          <div class="lateral-topo">
+            <div class="titulo-linha"><h2>Times</h2><span id="total" class="suave"></span></div>
+            <input id="busca" type="search" placeholder="Buscar por nome, sigla ou curso" aria-label="Buscar times">
+          </div>
+          <ul id="lista-times"></ul>
+        </aside>
+
+        <section class="conteudo">
+          <p id="sem-selecao" class="painel vazio">Escolha um time na lista para consultar o elenco.</p>
+          <div id="elenco" hidden>
+            <div class="quadra">
+              <div class="quadra-texto">
+                <span id="sigla-time" class="sigla-grande"></span>
+                <h2 id="nome-time"></h2>
+                <p id="curso-time"></p>
+                <div id="medidor" class="medidor" aria-hidden="true"></div>
+                <p id="vagas-texto"></p>
+              </div>
+            </div>
+            <div class="painel">
+              <div class="painel-topo"><h3>Elenco</h3></div>
+              <table id="tb-elenco"></table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">COM10129 Banco de Dados, UFES/CCENS</footer>
+  <div id="aviso" class="aviso" role="status"></div>
+  <script src="dados-exemplo.js" onerror="faltando.push('dados-exemplo.js')"></script>
+  <script src="comum.js" onerror="faltando.push('comum.js')"></script>
+  <script>
+    const MAX_ATLETAS = 15
+    const RODADAS = { Oitavas: 'Oitavas de final', Quartas: 'Quartas de final', Semifinal: 'Semifinal', Final: 'Final' }
+    let atual = null
+
+    // ---------- partidas: chave da fase final ----------
+    const vencedor = (p) => {
+      if (!encerrada(p)) return null
+      if (p.gols_time1 !== p.gols_time2) return p.gols_time1 > p.gols_time2 ? p.idTime1 : p.idTime2
+      if (p.penaltis_time1 == null) return null
+      return p.penaltis_time1 > p.penaltis_time2 ? p.idTime1 : p.idTime2
+    }
+
+    function cartaoJogo(p) {
+      const fim = encerrada(p)
+      const ganhou = vencedor(p)
+      const time = (idTime, gols, penaltis) => `
+        <div class="jogo-time${ganhou === idTime ? ' ganhou' : fim ? ' perdeu' : ''}">
+          <span class="sigla">${esc(siglaDe(idTime))}</span>
+          <span class="jogo-nome" title="${esc(timeDe(idTime).nome)}">${esc(timeDe(idTime).nome)}</span>
+          <strong>${fim ? `${gols}${penaltis == null ? '' : ` (${penaltis})`}` : ''}</strong>
+        </div>`
+      const [situacao, tipo] = !fim ? ['A jogar', 'amarelo'] : [p.penaltis_time1 == null ? 'FIM' : 'FIM (P)', '']
+      return `<article class="jogo">
+        <div class="jogo-topo"><span>${esc(fmtDataHora(p.data_hora))}</span><span class="chip ${tipo}">${situacao}</span></div>
+        ${time(p.idTime1, p.gols_time1, p.penaltis_time1)}${time(p.idTime2, p.gols_time2, p.penaltis_time2)}
+      </article>`
+    }
+
+    function renderChave(partidas) {
+      const rodadas = Object.keys(RODADAS)
+        .map((fase) => [fase, partidas.filter((p) => p.fase === fase)])
+        .filter(([, jogos]) => jogos.length)
+      const pares = (lista) => Array.from({ length: Math.ceil(lista.length / 2) }, (_, i) => lista.slice(i * 2, i * 2 + 2))
+      $('#chave').innerHTML = rodadas.map(([fase, jogos], r) => {
+        const celulas = jogos.map((p) => `<div class="celula">${cartaoJogo(p)}</div>`)
+        const corpo = r === rodadas.length - 1
+          ? celulas.join('')
+          : pares(celulas).map((par) => `<div class="par">${par.join('')}</div>`).join('')
+        return `<div class="rodada"><h4>${RODADAS[fase]}</h4><div class="rodada-corpo">${corpo}</div></div>`
+      }).join('') || '<p class="suave">A fase final ainda não tem jogos definidos.</p>'
+    }
+
+    // ---------- partidas: classificação e artilharia ----------
+    function renderClassificacao(idTorneio) {
+      const linhas = CLASSIFICACAO[idTorneio] ?? []
+      const grupos = [...new Set(linhas.map((l) => l.grupo))]
+      const destino = $('#classificacao')
+      destino.innerHTML = grupos.length ? '' : '<p class="painel vazio">Este torneio ainda não tem classificação.</p>'
+      for (const grupo of grupos) {
+        const doGrupo = linhas.filter((l) => l.grupo === grupo)
+        const bloco = document.createElement('div')
+        bloco.className = 'painel'
+        bloco.innerHTML = `<div class="painel-topo"><h3>Classificação – ${esc(grupo)}</h3><span class="suave">Marca amarela: classificado para a 2ª fase</span></div><table></table>`
+        destino.append(bloco)
+        tabela($('table', bloco), [
+          ['Pos', (l) => doGrupo.indexOf(l) + 1, 'num'],
+          ['Time', (l) => `${siglaDe(l.idTime)} – ${timeDe(l.idTime).nome}`],
+          ['Pts', (l) => l.pts, 'num'], ['J', (l) => l.j, 'num'], ['V', (l) => l.v, 'num'], ['E', (l) => l.e, 'num'],
+          ['D', (l) => l.d, 'num'], ['GP', (l) => l.gp, 'num'], ['GC', (l) => l.gc, 'num'], ['SG', (l) => l.sg, 'num']
+        ], doGrupo, { leitura: true, classe: (l) => (doGrupo.indexOf(l) < 2 ? 'destaque' : '') })
+      }
+    }
+
+    function renderArtilharia(idTorneio) {
+      const lista = (ARTILHARIA[idTorneio] ?? [])
+        .map(([idAtleta, gols]) => ({ ...atletaDe(idAtleta), gols }))
+        .sort((a, b) => b.gols - a.gols || a.nome.localeCompare(b.nome))
+      tabela('#tb-artilharia', [
+        ['Pos', (a) => lista.indexOf(a) + 1, 'num'],
+        ['Atleta', (a) => a.nome],
+        ['Camisa', (a) => a.numero_camisa, 'num'],
+        ['Time', (a) => siglaDe(a.idTime)],
+        ['Gols', (a) => a.gols, 'num']
+      ], lista, { leitura: true })
+    }
+
+    function renderTorneio() {
+      const id = Number($('#sel-torneio').value)
+      const e = EDICOES.find((x) => x.id === id)
+      const partidas = PARTIDAS.filter((p) => p.idEdicao_torneio === id)
+      $('#torneio-info').innerHTML = `<span class="sigla-grande">${esc(e.semestre_ano)}</span>
+        <h2>${esc(e.nome_torneio)}</h2>
+        <p>${fmtData(e.data_inicio)} a ${fmtData(e.data_fim)}, partidas de ${e.duracao_partida} minutos, cronômetro ${e.tipo_cronometro === 'Continuo' ? 'contínuo' : 'com paralisação'}</p>`
+      renderChave(partidas)
+      renderClassificacao(id)
+      renderArtilharia(id)
+      tabela('#tb-grupos', [
+        ['Data e hora', (p) => fmtDataHora(p.data_hora)],
+        ['Confronto', confronto, 'confronto'],
+        ['Quadra', (p) => p.quadra]
+      ], partidas.filter((p) => p.fase === 'Grupos'), { leitura: true })
+    }
+
+    // ---------- times e elencos ----------
+    function listar() {
+      const busca = $('#busca').value.trim().toLowerCase()
+      const lista = TIMES.filter((t) => `${t.nome} ${t.sigla} ${t.curso}`.toLowerCase().includes(busca))
+      $('#total').textContent = `${lista.length} de ${TIMES.length}`
+      $('#lista-times').innerHTML = lista.map((t) => `
+        <li><button type="button" class="item${t.id === atual ? ' ativo' : ''}" data-id="${t.id}">
+          <span class="sigla">${esc(t.sigla)}</span>
+          <span><strong>${esc(t.nome)}</strong><small>${esc(t.curso)}</small></span>
+          <span class="vagas">${elenco(t.id).length}/${MAX_ATLETAS}</span>
+        </button></li>`).join('') || '<li class="vazio">Nenhum time encontrado.</li>'
+    }
+
+    function mostrarElenco() {
+      $('#sem-selecao').hidden = atual !== null
+      $('#elenco').hidden = atual === null
+      if (atual === null) return
+      const time = timeDe(atual)
+      const atletas = elenco(atual)
+      const cheio = atletas.length >= MAX_ATLETAS
+      $('#sigla-time').textContent = time.sigla
+      $('#nome-time').textContent = time.nome
+      $('#curso-time').textContent = time.curso
+      $('#vagas-texto').textContent = cheio
+        ? `Elenco completo: ${atletas.length}/${MAX_ATLETAS} atletas`
+        : `${atletas.length}/${MAX_ATLETAS} vagas ocupadas`
+      $('#medidor').className = `medidor${cheio ? ' cheio' : ''}`
+      $('#medidor').innerHTML = Array.from({ length: MAX_ATLETAS }, (_, i) => `<i class="${i < atletas.length ? 'cheia' : ''}"></i>`).join('')
+      tabela('#tb-elenco', [
+        ['Camisa', (a) => a.numero_camisa, 'camisa'],
+        ['Nome', (a) => a.nome],
+        ['Posição', (a) => nomePosicao(a.posicao)]
+      ], atletas, { leitura: true })
+    }
+
+    $('#sel-torneio').innerHTML = EDICOES.map((e) => `<option value="${e.id}">${esc(`${e.nome_torneio} ${e.semestre_ano}`)}</option>`).join('')
+    $('#sel-torneio').addEventListener('change', renderTorneio)
+    $('#busca').addEventListener('input', listar)
+    $('#lista-times').addEventListener('click', (evento) => {
+      const botao = evento.target.closest('[data-id]')
+      if (!botao) return
+      atual = Number(botao.dataset.id)
+      listar()
+      mostrarElenco()
+    })
+
+    renderTorneio()
+    listar()
+    abas()
+  </script>
+</body>
+</html>
