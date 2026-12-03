@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Futsal universitário – Times e elencos</title>
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Futsal universitário</h1>
+    <p>Inscrição de atletas e elencos</p>
+  </header>
+
+  <main class="layout">
+    <aside class="lateral">
+      <div class="lateral-topo">
+        <div class="titulo-linha"><h2>Times</h2><span id="total" class="suave"></span></div>
+        <button id="novo-time" class="principal" type="button">Cadastrar time</button>
+        <input id="busca" type="search" placeholder="Buscar por nome, sigla ou curso" aria-label="Buscar times">
+      </div>
+      <ul id="lista-times"></ul>
+    </aside>
+
+    <section class="conteudo">
+      <p id="sem-selecao" class="painel vazio">Escolha um time na lista para ver e editar o elenco.</p>
+      <div id="elenco" hidden>
+        <div class="quadra">
+          <div class="quadra-texto">
+            <span id="sigla-time" class="sigla-grande"></span>
+            <h2 id="nome-time"></h2>
+            <p id="curso-time"></p>
+            <div id="medidor" class="medidor" aria-hidden="true"></div>
+            <p id="vagas-texto"></p>
+          </div>
+          <div class="quadra-acoes">
+            <button id="editar-time" type="button">Editar time</button>
+            <button id="excluir-time" type="button">Excluir time</button>
+          </div>
+        </div>
+
+        <div class="painel">
+          <div class="painel-topo">
+            <h3>Elenco</h3>
+            <button id="novo-atleta" class="principal" type="button">Inscrever atleta</button>
+          </div>
+          <table>
+            <thead>
+              <tr><th>Camisa</th><th>Nome</th><th>Matrícula</th><th>Posição</th><th><span class="so-leitor">Ações</span></th></tr>
+            </thead>
+            <tbody id="corpo-elenco"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-time">
+    <form id="form-time">
+      <h2>Cadastrar time</h2>
+      <input type="hidden" name="id">
+      <label>Nome do time <input name="nome" maxlength="100" required></label>
+      <label>Sigla (até 3 letras) <input name="sigla" maxlength="3" required></label>
+      <label>Curso <input name="curso" maxlength="100" required></label>
+      <p class="erro" role="alert"></p>
+      <div class="acoes">
+        <button type="button" data-fechar>Cancelar</button>
+        <button type="submit" class="principal">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-atleta">
+    <form id="form-atleta">
+      <h2>Inscrever atleta</h2>
+      <input type="hidden" name="id">
+      <label>Time <select name="idTime" required></select></label>
+      <label>Nome do atleta <input name="nome" maxlength="100" required></label>
+      <div class="linha-dupla">
+        <label>Matrícula <input name="matricula" maxlength="10" required></label>
+        <label>Número da camisa <input name="numero_camisa" type="number" min="1" max="99" required></label>
+      </div>
+      <label>Posição
+        <select name="posicao" required>
+          <option value="" disabled selected>Escolha a posição</option>
+          <option value="Goleiro">Goleiro</option>
+          <option value="Fixo">Fixo</option>
+          <option value="Ala">Ala</option>
+          <option value="Pivo">Pivô</option>
+        </select>
+      </label>
+      <p class="erro" role="alert"></p>
+      <div class="acoes">
+        <button type="button" data-fechar>Cancelar</button>
+        <button type="submit" class="principal">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="aviso" class="aviso" role="status"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>
