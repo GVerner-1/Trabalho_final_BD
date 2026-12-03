@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env js/menu.js"
+    "web": "node --env-file-if-exists=.env js/servidor.js"
   },
   "engines": {
     "node": ">=22.9.0"
