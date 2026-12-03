@@ -110,3 +110,7 @@ dialog h2 { margin-bottom: 1.1rem; font: 700 1.6rem/1.1 var(--titulo); }
   .quadra::after { left: calc(72% - 40px); width: 80px; height: 80px; }
   .topo p { padding-left: 0; border-left: 0; }
 }
+
+.voltar-painel { color: inherit; }
+.campo-sigla { text-transform: uppercase; }
+.falha-recurso { margin: 0; padding: 12px 16px; background: #fde8e8; color: #7a1220; font: 16px sans-serif; }

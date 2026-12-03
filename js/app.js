@@ -27,24 +27,32 @@ async function api(url, metodo = 'GET', corpo) {
   return dados
 }
 
-// ---------- leitura (Read) ----------
 async function carregarTimes() {
   estado.times = await api('/api/times')
   renderizarTimes()
 }
 
 async function carregarElenco() {
+  const idTime = estado.atual
+  estado.elenco = []
+  $('#elenco').hidden = true
   $('#sem-selecao').hidden = Boolean(estado.atual)
-  $('#elenco').hidden = !estado.atual
-  if (!estado.atual) return
-  const { time, atletas } = await api(`/api/times/${estado.atual}/atletas`)
+  if (!idTime) return
+  const { time, atletas } = await api(`/api/times/${idTime}/atletas`)
+  if (estado.atual !== idTime) return
   estado.elenco = atletas
   renderizarElenco(time, atletas)
+  $('#elenco').hidden = false
 }
 
 async function atualizar() {
-  await carregarTimes()
-  await carregarElenco()
+  try {
+    await carregarTimes()
+    if (!estado.times.some(t => t.idTime === estado.atual)) estado.atual = null
+    await carregarElenco()
+  } catch {
+    avisar('A operação foi salva. Recarregue a página para atualizar a lista.', true)
+  }
 }
 
 function renderizarTimes() {
@@ -84,10 +92,10 @@ function renderizarElenco(time, atletas) {
     </tr>`).join('') || '<tr><td colspan="5" class="vazio">Nenhum atleta inscrito. Use “Inscrever atleta” para começar.</td></tr>'
 }
 
-// ---------- formulários (Create e Update) ----------
 function abrirFormulario(dialogo, titulo, valores = {}) {
   const form = dialogo.querySelector('form')
   form.reset()
+  form.elements.namedItem('id').value = ''
   form.querySelector('.erro').textContent = ''
   form.querySelector('h2').textContent = titulo
   for (const [campo, valor] of Object.entries(valores)) {
@@ -142,7 +150,6 @@ aoEnviar($('#form-atleta'), async ({ id, ...dados }) => {
   await atualizar()
 })
 
-// ---------- exclusão (Delete) ----------
 async function excluir(url, descricao, aposExcluir) {
   if (!confirm(`Excluir ${descricao}? Esta ação não pode ser desfeita.`)) return
   try {
@@ -155,7 +162,6 @@ async function excluir(url, descricao, aposExcluir) {
   }
 }
 
-// ---------- eventos ----------
 const timeAtual = () => estado.times.find((t) => t.idTime === estado.atual)
 
 $('#busca').addEventListener('input', renderizarTimes)

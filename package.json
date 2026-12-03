@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env js/menu.js"
+    "start": "node --env-file-if-exists=.env js/menu.js",
+    "preparar-web": "node --env-file-if-exists=.env js/preparar-web.js",
     "web": "node --env-file-if-exists=.env js/servidor.js"
   },
   "engines": {

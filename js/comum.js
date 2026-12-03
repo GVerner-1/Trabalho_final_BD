@@ -17,11 +17,68 @@ function avisar(mensagem, erro = false) {
   temporizador = setTimeout(() => aviso.classList.remove('visivel'), 4000)
 }
 
-// Enquanto não há back end, salvar e excluir só mostram este aviso.
-// Na integração, troque `previa` por a chamada à API de cada tela.
-const previa = () => avisar('Prévia da tela: nada foi gravado.')
-const excluir = (descricao) => {
-  if (confirm(`Excluir ${descricao}? Esta ação não pode ser desfeita.`)) previa()
+async function api(url, metodo = 'GET', corpo) {
+  const resposta = await fetch(url, {
+    method: metodo,
+    headers: corpo ? {'Content-Type':'application/json'} : {},
+    body: corpo ? JSON.stringify(corpo) : undefined
+  })
+  const dados = await resposta.json()
+  if (!resposta.ok) {
+    if (resposta.status === 401) location.assign('login.html')
+    throw new Error(dados.erro || 'Falha na comunicação com o servidor.')
+  }
+  return dados
+}
+
+function caminho(recurso, linha) {
+  if (!linha) return '/api/' + recurso
+  let ids
+  if (recurso === 'inscricoes') ids = [linha.idEdicao_torneio, linha.idTime]
+  else if (recurso === 'escalas') ids = [linha.idPartida, linha.idArbitro]
+  else ids = [linha.id ?? linha.idAtleta]
+  return '/api/' + recurso + '/' + ids.join('/')
+}
+
+async function gravar(recurso, linha, dados) {
+  await api(caminho(recurso,linha), linha ? 'PUT' : 'POST', dados)
+  location.reload()
+}
+
+async function excluir(descricao, recurso, linha) {
+  if (!confirm('Excluir ' + descricao + '?')) return
+  try {
+    await api(caminho(recurso,linha),'DELETE')
+    location.reload()
+  } catch (erro) { avisar(erro.message,true) }
+}
+
+async function iniciar(pagina, montar) {
+  const link = $('.topo-usuario a')
+  link.onclick = async evento => {
+    evento.preventDefault()
+    try {
+      await api('/api/sair','POST')
+      location.replace('login.html')
+    } catch (erro) { avisar(erro.message,true) }
+  }
+  try {
+    const dados = await api('/api/painel/' + pagina)
+    if (dados.email) link.parentNode.firstChild.textContent = dados.email + ' '
+    const timeDe = id => dados.TIMES.find(t => t.id === id)
+    const siglaDe = id => timeDe(id).sigla
+    const elenco = id => dados.ATLETAS.filter(a => a.idTime === id)
+    const atletaDe = id => dados.ATLETAS.find(a => a.idAtleta === id)
+    const encerrada = p => Boolean(p.encerrada)
+    const nomePosicao = posicao => posicao === 'Pivo' ? 'Pivô' : posicao
+    const confronto = p => {
+      const inicio = siglaDe(p.idTime1), fim = siglaDe(p.idTime2)
+      if (!encerrada(p)) return inicio + ' × ' + fim
+      const penaltis = p.penaltis_time1 == null ? '' : ' (pênaltis ' + p.penaltis_time1 + ' × ' + p.penaltis_time2 + ')'
+      return inicio + ' ' + p.gols_time1 + ' × ' + p.gols_time2 + ' ' + fim + penaltis
+    }
+    montar({...dados,timeDe,siglaDe,elenco,atletaDe,encerrada,nomePosicao,confronto})
+  } catch (erro) { avisar(erro.message,true) }
 }
 
 // colunas: [título, (linha) => texto ou chip(), classe opcional]
@@ -95,7 +152,7 @@ function formulario(titulo, campos, valores, aoSalvar, validar) {
     </div>`
   for (const c of campos) if (valores?.[c.nome] != null) form.elements[c.nome].value = valores[c.nome]
   $('[data-fechar]', form).onclick = () => dialogo.close()
-  form.onsubmit = (evento) => {
+  form.onsubmit = async (evento) => {
     evento.preventDefault()
     const dados = Object.fromEntries(new FormData(form))
     const problema = validar?.(dados)
@@ -103,8 +160,14 @@ function formulario(titulo, campos, valores, aoSalvar, validar) {
       $('.erro', form).textContent = problema
       return
     }
-    aoSalvar(dados)
-    dialogo.close()
+    const botao = form.querySelector('[type=submit]')
+    botao.disabled = true
+    try {
+      await aoSalvar(dados)
+      dialogo.close()
+    } catch (erro) {
+      $('.erro',form).textContent = erro.message
+    } finally { botao.disabled = false }
   }
   dialogo.showModal()
 }
@@ -116,6 +179,6 @@ function abas() {
     botoes.forEach((b) => b.setAttribute('aria-selected', b.dataset.aba === id))
     document.querySelectorAll('.aba').forEach((s) => { s.hidden = s.id !== `aba-${id}` })
   }
-  botoes.forEach((b) => b.addEventListener('click', () => mostrar(b.dataset.aba)))
-  mostrar(botoes[0].dataset.aba)
+  botoes.forEach((b) => b.addEventListener('click', () => { history.replaceState(null,'','#' + b.dataset.aba); mostrar(b.dataset.aba) }))
+  mostrar(botoes.find(b => '#' + b.dataset.aba === location.hash)?.dataset.aba || botoes[0].dataset.aba)
 }

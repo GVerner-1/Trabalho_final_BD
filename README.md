@@ -1,35 +1,69 @@
 # CRUD de futsal universitário
 
-Este é o módulo de inscrição de atletas e consulta de elencos da Entrega 2. Ele roda no terminal. Cada atleta pertence a um time e cada time pode ter até 15 atletas. O Node.js executa o SQL diretamente nas funções acionadas pelo menu. Os cadastros ficam no MySQL entre uma execução e outra.
+Este é o módulo de inscrição de atletas e consulta de elencos da Entrega 2. Ele roda no navegador e no terminal. Cada atleta pertence a um time e cada time pode ter até 15 atletas. O servidor Node.js recebe os pedidos do navegador e executa as consultas SQL no MySQL. O menu de terminal também usa esse banco. Os cadastros ficam no MySQL entre uma execução e outra.
 
 ## Pastas do projeto
 
 | Pasta | Conteúdo |
 | --- | --- |
-| [js/](js/) | Menu do terminal, leitura dos campos e operações de times e atletas. |
-| [sql/](sql/) | Esquema mínimo do CRUD e scripts de criação e carga do banco completo. |
+| [js/](js/) | Todo o JavaScript do projeto, incluindo servidor, menu do terminal e comportamento de cada página no navegador. |
+| [sql/](sql/) | Scripts de criação, carga e consulta do banco do trabalho. |
+| [html/](html/) | Páginas de login, visitante, elencos e dos três perfis. |
+| [css/](css/) | Estilos do site e dos painéis de perfil. |
 | [docs/](docs/) | PDF dos requisitos e da matriz de rastreabilidade. |
 | [modelo/](modelo/) | Modelo do MySQL Workbench, cópia de segurança e imagem do diagrama. |
 
-## Como executar
+## Como rodar o site pelo VS Code
 
-1. Use Node.js 22.9 ou superior e um servidor MySQL 8 em execução.
-2. Se você já importou o banco `futsal_db` do trabalho, pode usar os times e atletas que já estão nele. Para começar com um banco vazio, abra `sql/esquema.sql` no MySQL Workbench e execute o arquivo. Ele cria o banco e as duas tabelas necessárias com `IF NOT EXISTS`.
-3. Abra o PowerShell na pasta deste projeto e execute os comandos abaixo.
+1. Inicie o MySQL 8 e abra a pasta do projeto no VS Code. No terminal, use Node.js 22.9 ou superior e execute:
 
 ```powershell
 npm.cmd install
-Copy-Item .env.example .env
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-4. Abra a cópia `.env`. Em `DB_USER` e `DB_PASSWORD`, coloque o usuário e a senha da sua conexão do MySQL. Se ela usa outro endereço ou porta, ajuste `DB_HOST` e `DB_PORT`. A variável `DB_NAME` indica o banco.
-5. Inicie o menu.
+2. Preencha `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` e `DB_NAME` no `.env`. Na primeira execução, prepare as tabelas e a conta administrativa com uma conexão MySQL que possa criá-las:
 
 ```powershell
-npm.cmd start
+npm.cmd run preparar-web
 ```
 
-## Um exemplo para apresentar
+O comando usa as definições de `sql/ddl_futsal.sql` para criar as tabelas ausentes. Na primeira criação da conta `admin@ufes.br`, mostra a senha gerada no terminal. Guarde-a. Nas próximas execuções, a conta conserva a senha. É possível escolher outro e-mail passando-o após `--`. As senhas simuladas do DML original servem apenas à carga de exemplo. Pelo painel do administrador é possível definir senhas de acesso para esses usuários.
+
+Para demonstrar o campeonato com os dados do trabalho em um banco novo, execute `sql/dml_futsal.sql` uma única vez nas tabelas vazias de `futsal_db`. O arquivo usa IDs da carga original. Se já houver times ou partidas, faça essa demonstração em outra base preparada para a carga.
+
+3. Inicie o servidor e abra [o site local](http://localhost:3000):
+
+```powershell
+npm.cmd run web
+```
+
+Mantenha o terminal aberto enquanto usa o site. Pressione **Ctrl+C** para encerrar o servidor web. Para abrir o menu de times e atletas no terminal, use `npm.cmd start`.
+
+### Contas de demonstração
+
+Para configurar as três contas de teste no banco indicado pelo `.env`, execute `npm.cmd run preparar-web -- --contas-teste`. Esse comando ativa essas três contas e define a senha `1234` para elas, inclusive se já existirem. O início normal do servidor preserva as alterações de senha e bloqueios feitos pelo administrador.
+
+| Perfil | E-mail |
+| --- | --- |
+| Administrador | admin@ufes.br |
+| Comissão organizadora | comissao@ufes.br |
+| Mesário | mesario@ufes.br |
+
+### O que cada perfil pode fazer
+
+| Perfil | Operações |
+| --- | --- |
+| Visitante | Listar times e consultar jogadores por equipe e nome, sem login. |
+| Administrador | Cadastrar, consultar, editar e excluir usuários, torneios, times, inscrições, atletas, partidas, eventos, árbitros e escalas. Também pode redefinir senhas, bloquear contas e abrir a tela de elencos para transferir atletas. |
+| Comissão organizadora | Gerenciar torneios, times, elencos, inscrições, grupos, homologação, agendamento e escalas de arbitragem. Consultar classificação e artilharia e agravar um cartão vermelho de um para dois jogos. |
+| Mesário | Consultar torneios, partidas, elencos e escalas. Lançar gols e pênaltis no placar e gerenciar eventos da súmula, respeitando as decisões disciplinares da comissão. |
+
+Para experimentar os perfis, entre como administrador e use **Usuários → Cadastrar usuário**. Informe e-mail, senha, perfil e situação ativa. Depois clique em **Sair** e entre com a nova conta. O visitante entra pelo botão **Entrar como visitante**.
+
+O login consulta a tabela `usuario`. O servidor verifica a sessão e o perfil antes de liberar cada operação. O navegador recebe os dados do painel de `/api/painel/` e envia os formulários à API. A classificação usa os placares da fase de grupos, a marca de classificado vem da inscrição e a artilharia conta os gols da súmula. A tela considera encerradas as partidas cuja data e hora já passaram; o placar é informado no formulário da partida.
+
+## Exemplo pelo terminal
 
 | Etapa | Ação no menu | O que observar |
 | --- | --- | --- |
@@ -78,14 +112,14 @@ A inscrição e a transferência precisam conferir a última vaga antes de grava
 
 Os sinais `?` nos comandos SQL marcam os lugares dos valores. Por exemplo, em `DELETE FROM atleta WHERE idAtleta = ?`, o Node.js envia o ID separadamente ao chamar `banco.execute`. A cláusula `WHERE` limita a exclusão ao atleta escolhido.
 
-### `sql/esquema.sql` — estrutura do banco
+### `sql/ddl_futsal.sql` — estrutura do banco
 
 - `time` guarda ID, nome, sigla de até três caracteres e curso.
 - `atleta` guarda ID, time, nome, matrícula, número da camisa e posição.
 - `PRIMARY KEY` identifica cada registro. `AUTO_INCREMENT` gera os IDs. `FOREIGN KEY` exige um time existente para cada atleta.
 - `UNIQUE` impede siglas repetidas, matrículas repetidas e duas camisas iguais no mesmo time. `CHECK` limita a camisa ao intervalo de 1 a 99. `ENUM` define as quatro posições possíveis.
 
-O esquema acompanha as duas tabelas de `sql/ddl_futsal.sql` do ZIP. Há uma diferença entre as referências. Esse DDL aceita matrículas de até 20 caracteres, enquanto o PDF e o modelo do Workbench indicam 10. O menu usa o limite de 20 do DDL. Se seu banco foi criado pelo modelo de 10, o próprio MySQL aplica esse limite.
+O DDL atual define a matrícula como `VARCHAR(10)`. A interface aceita até dez caracteres e conserva os zeros à esquerda.
 
 ### Arquivos de configuração
 

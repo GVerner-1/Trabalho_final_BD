@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <script src="/js/recursos.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mesário – Futsal universitário</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" media="print" data-fonte>
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap"></noscript>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='5' width='30' height='22' rx='4' fill='%23123f8c'/%3E%3Cpath d='M16 7v18' stroke='white' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/estilo.css">
+  <link rel="stylesheet" href="/css/perfis.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Futsal universitário</h1>
+    <p>Mesário</p>
+    <span class="topo-usuario">Conta <a href="login.html">Sair</a></span>
+  </header>
+
+  <main class="pagina">
+    <nav class="abas" role="tablist" aria-label="Seções do mesário">
+      <button type="button" role="tab" data-aba="partidas">Partidas</button>
+      <button type="button" role="tab" data-aba="sumula">Súmula</button>
+      <button type="button" role="tab" data-aba="consultas">Torneios, elencos e escalas</button>
+    </nav>
+
+    <section id="aba-partidas" class="aba" role="tabpanel" hidden>
+      <div class="filtro"><label>Fase <select id="filtro-fase"></select></label></div>
+      <div class="painel">
+        <div class="painel-topo">
+          <h3>Partidas</h3>
+          <div class="barra"><button type="button" id="editar-partida" disabled>Atualizar placar</button></div>
+        </div>
+        <table id="tb-partidas"></table>
+      </div>
+    </section>
+
+    <section id="aba-sumula" class="aba" role="tabpanel" hidden>
+      <div class="filtro">
+        <label>Partida <select id="sel-partida"></select></label>
+      </div>
+      <div class="quadra placar"><div class="quadra-texto" id="placar"></div></div>
+      <div class="painel">
+        <div class="painel-topo">
+          <h3>Eventos da súmula</h3>
+          <div class="barra">
+            <button type="button" id="novo-evento" class="principal">Registrar evento</button>
+            <button type="button" id="editar-evento" disabled>Editar</button>
+            <button type="button" id="excluir-evento" class="perigo" disabled>Excluir</button>
+          </div>
+        </div>
+        <table id="tb-eventos"></table>
+      </div>
+    </section>
+    <section id="aba-consultas" class="aba" role="tabpanel" hidden>
+      <div class="painel"><h3>Torneios</h3><table id="tb-torneios"></table></div>
+      <div class="painel"><h3>Elencos</h3><label>Time <select id="consulta-time"></select></label><table id="tb-atletas"></table></div>
+      <div class="painel"><h3>Escalas de arbitragem</h3><table id="tb-escalas"></table></div>
+    </section>
+  </main>
+
+  <dialog id="dlg"><form></form></dialog>
+  <footer class="rodape">COM10129 Banco de Dados, UFES/CCENS</footer>
+  <div id="aviso" class="aviso" role="status"></div>
+  <script src="/js/comum.js"></script>
+  <script src="/js/mesario.js"></script>
+</body>
+</html>

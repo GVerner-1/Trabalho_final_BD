@@ -1,10 +1,17 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
-import { extname, join, normalize } from 'node:path'
+import { extname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import mysql from 'mysql2/promise'
+import { entrar, sair, identificar, exigir, ErroNegocio, paginas } from './acesso.js'
+import { consultarPainel } from './painel.js'
+import { alterarCadastro } from './cadastros.js'
 
-const PASTA_WEB = fileURLToPath(new URL('../web/', import.meta.url))
+const raiz = fileURLToPath(new URL('../', import.meta.url))
+const scriptsPublicos = new Set([
+  'administrador.js', 'app.js', 'comissao.js', 'comum.js', 'dados-exemplo.js',
+  'login.js', 'mesario.js', 'recursos.js', 'relatorios.js', 'visitante.js'
+])
 const PORTA = Number(process.env.PORT || 3000)
 const MAX_ATLETAS = 15
 const POSICOES = { goleiro: 'Goleiro', fixo: 'Fixo', ala: 'Ala', pivo: 'Pivo', pivô: 'Pivo' }
@@ -16,17 +23,11 @@ const banco = mysql.createPool({
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'futsal_db',
+  dateStrings: true,
   connectionLimit: 5
 })
 
-class ErroNegocio extends Error {
-  constructor(mensagem, status = 400) {
-    super(mensagem)
-    this.status = status
-  }
-}
 
-// ---------- validação (mesmos limites do menu de terminal) ----------
 function texto(campo, valor, limite) {
   const v = String(valor ?? '').trim()
   if (!v || [...v].length > limite) throw new ErroNegocio(`${campo} deve ter entre 1 e ${limite} caracteres.`)
@@ -41,14 +42,14 @@ function inteiro(campo, valor, maximo = 2147483647) {
 
 const dadosTime = (c) => [texto('Nome', c.nome, 100), texto('Sigla', c.sigla, 3).toUpperCase(), texto('Curso', c.curso, 100)]
 
-// ---------- atleta: a transação garante a última vaga do elenco ----------
 async function salvarAtleta(corpo, id) {
   const idTime = inteiro('Time', corpo.idTime)
   const nome = texto('Nome do atleta', corpo.nome, 100)
   const matricula = texto('Matrícula', corpo.matricula, 10)
   const camisa = inteiro('Número da camisa', corpo.numero_camisa, 99)
-  const posicao = POSICOES[String(corpo.posicao ?? '').toLowerCase()]
-  if (!posicao) throw new ErroNegocio('Posição inválida.')
+  const chave = String(corpo.posicao ?? '').toLowerCase()
+  if (!Object.hasOwn(POSICOES, chave)) throw new ErroNegocio('Posição inválida.')
+  const posicao = POSICOES[chave]
 
   const conexao = await banco.getConnection()
   try {
@@ -84,7 +85,6 @@ async function salvarAtleta(corpo, id) {
   }
 }
 
-// ---------- rotas da API ----------
 const rotas = []
 const rota = (metodo, caminho, funcao) => rotas.push({ metodo, regex: new RegExp(`^${caminho}$`), funcao })
 
@@ -137,7 +137,6 @@ rota('DELETE', '/api/atletas/(\\d+)', async (_, id) => {
   return [200, { mensagem: 'Atleta excluído.' }]
 })
 
-// ---------- infraestrutura HTTP ----------
 function traduzirErro(erro) {
   if (erro instanceof ErroNegocio) return [erro.status, erro.message]
   const detalhe = erro.sqlMessage ?? ''
@@ -150,7 +149,9 @@ function traduzirErro(erro) {
   if (erro.code === 'ER_ROW_IS_REFERENCED_2') return [409, 'Exclusão bloqueada: há registros vinculados (inscrições, partidas ou súmulas).']
   if (erro.code === 'ER_NO_REFERENCED_ROW_2') return [404, 'Time não encontrado.']
   if (erro.code === 'ER_DATA_TOO_LONG') return [400, 'Um dos campos excede o tamanho permitido.']
-  console.error(erro)
+  if (['ER_NO_DEFAULT_FOR_FIELD','ER_BAD_NULL_ERROR','ER_TRUNCATED_WRONG_VALUE','ER_CHECK_CONSTRAINT_VIOLATED','WARN_DATA_TRUNCATED','ER_DATA_OUT_OF_RANGE'].includes(erro.code)) return [400, 'Confira os campos obrigatórios, as datas e os valores informados.']
+  if (erro.code === 'ER_LOCK_DEADLOCK') return [409, 'Houve outra alteração simultânea. Tente novamente.']
+  console.error(erro.code || erro.name)
   return [500, 'Erro interno. Confira a conexão com o MySQL.']
 }
 
@@ -164,7 +165,9 @@ async function lerCorpo(req) {
   }
   if (!partes.length) return {}
   try {
-    return JSON.parse(Buffer.concat(partes).toString('utf8'))
+    const dados = JSON.parse(Buffer.concat(partes).toString('utf8'))
+    if (!dados || Array.isArray(dados) || typeof dados !== 'object') throw new Error()
+    return dados
   } catch {
     throw new ErroNegocio('JSON inválido.')
   }
@@ -176,10 +179,14 @@ function enviarJson(res, status, dados) {
 }
 
 async function servirArquivo(res, caminhoUrl) {
-  const nome = caminhoUrl === '/' ? 'index.html' : decodeURIComponent(caminhoUrl).replace(/^\/+/, '')
-  const caminho = normalize(join(PASTA_WEB, nome))
-  const tipo = TIPOS[extname(caminho)]
-  if (!caminho.startsWith(PASTA_WEB) || !tipo) throw new ErroNegocio('Página não encontrada.', 404)
+  const partes = /^\/(?:(js|css)\/)?([a-z-]+\.(html|css|js))$/.exec(caminhoUrl)
+  if (!partes) throw new ErroNegocio('Página não encontrada.', 404)
+  const [, prefixo, nome, extensao] = partes
+  if ((prefixo && prefixo !== extensao) || (extensao === 'js' && !scriptsPublicos.has(nome))) {
+    throw new ErroNegocio('Página não encontrada.', 404)
+  }
+  const caminho = join(raiz, extensao, nome)
+  const tipo = TIPOS[extname(nome)]
   let conteudo
   try {
     conteudo = await readFile(caminho)
@@ -193,7 +200,43 @@ async function servirArquivo(res, caminhoUrl) {
 const servidor = createServer(async (req, res) => {
   try {
     const { pathname } = new URL(req.url, 'http://localhost')
-    if (!pathname.startsWith('/api/')) return await servirArquivo(res, pathname)
+    res.setHeader('Cache-Control','no-store')
+    if (!pathname.startsWith('/api/')) {
+      const pagina = pathname.slice(1)
+      const perfil = Object.keys(paginas).find(p => paginas[p] === pagina)
+      if (pagina === 'painel' || pagina === 'index.html') {
+        const conta = await identificar(banco,req)
+        if (pagina === 'painel' || !['Administrador','Comissao_Organizadora'].includes(conta?.perfil)) {
+          res.writeHead(303,{Location: conta ? paginas[conta.perfil] : 'login.html'})
+          return res.end()
+        }
+      }
+      if (perfil) {
+        const conta = await identificar(banco,req)
+        if (conta?.perfil !== perfil) {
+          res.writeHead(303,{Location: conta ? paginas[conta.perfil] : 'login.html'})
+          return res.end()
+        }
+      }
+      return await servirArquivo(res, pathname === '/' ? '/login.html' : pathname)
+    }
+    if (!['GET','POST','PUT','DELETE'].includes(req.method)) throw new ErroNegocio('Método não permitido.',405)
+    if (req.method !== 'GET' && req.headers.origin && new URL(req.headers.origin).host !== req.headers.host) throw new ErroNegocio('Origem inválida.',403)
+    if (pathname === '/api/login' && req.method === 'POST') return enviarJson(res,200,await entrar(banco,await lerCorpo(req),req,res))
+    if (pathname === '/api/sair' && req.method === 'POST') {
+      sair(req,res)
+      return enviarJson(res,200,{mensagem:'Sessão encerrada.'})
+    }
+    const usuario = await identificar(banco,req)
+    const painel = /^\/api\/painel\/(administrador|mesario|comissao|visitante)$/.exec(pathname)
+    if (painel && req.method === 'GET') return enviarJson(res,200,await consultarPainel(banco,painel[1],usuario))
+    const cadastro = /^\/api\/(usuarios|torneios|inscricoes|partidas|sumula|arbitros|escalas)((?:\/\d+){0,2})$/.exec(pathname)
+    if (cadastro && req.method !== 'GET') {
+      const chaves = cadastro[2].split('/').filter(Boolean).map(Number)
+      const corpo = req.method === 'DELETE' ? {} : await lerCorpo(req)
+      return enviarJson(res,req.method === 'POST' ? 201 : 200,await alterarCadastro(banco,cadastro[1],req.method,chaves,corpo,usuario))
+    }
+    exigir(usuario,['Administrador','Comissao_Organizadora'])
 
     const encontrada = rotas.find((r) => r.metodo === req.method && r.regex.test(pathname))
     if (!encontrada) throw new ErroNegocio('Rota não encontrada.', 404)

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <script src="/js/recursos.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Visitante – Futsal universitário</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" media="print" data-fonte>
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap"></noscript>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='1' y='5' width='30' height='22' rx='4' fill='%23123f8c'/%3E%3Cpath d='M16 7v18' stroke='white' stroke-width='2'/%3E%3Ccircle cx='16' cy='16' r='5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/estilo.css">
+  <link rel="stylesheet" href="/css/perfis.css">
+</head>
+<body>
+  <header class="topo">
+    <h1>Futsal universitário</h1>
+    <p>Consulta de times e jogadores</p>
+    <span class="topo-usuario">Visitante <a href="login.html">Sair</a></span>
+  </header>
+
+  <main class="pagina">
+    <section aria-label="Times e jogadores">
+      <div class="layout">
+        <aside class="lateral">
+          <div class="lateral-topo">
+            <div class="titulo-linha"><h2>Times</h2><span id="total" class="suave"></span></div>
+            <input id="busca" type="search" placeholder="Buscar por nome, sigla ou curso" aria-label="Buscar times">
+          </div>
+          <ul id="lista-times"></ul>
+        </aside>
+
+        <section class="conteudo">
+          <p id="sem-selecao" class="painel vazio">Escolha um time na lista para consultar o elenco.</p>
+          <div id="elenco" hidden>
+            <div class="quadra">
+              <div class="quadra-texto">
+                <span id="sigla-time" class="sigla-grande"></span>
+                <h2 id="nome-time"></h2>
+                <p id="curso-time"></p>
+                <div id="medidor" class="medidor" aria-hidden="true"></div>
+                <p id="vagas-texto"></p>
+              </div>
+            </div>
+            <div class="painel">
+              <div class="painel-topo"><h3>Elenco</h3></div>
+              <label>Buscar jogador <input type="search" id="busca-jogador"></label>
+              <table id="tb-elenco"></table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">COM10129 Banco de Dados, UFES/CCENS</footer>
+  <div id="aviso" class="aviso" role="status"></div>
+  <script src="/js/comum.js"></script>
+  <script src="/js/visitante.js"></script>
+</body>
+</html>
