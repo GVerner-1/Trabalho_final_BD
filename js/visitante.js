@@ -1,12 +1,22 @@
-iniciar('visitante', ({ TIMES, timeDe, elenco, nomePosicao }) => {
+iniciar('visitante', (dados) => {
+  const { TIMES, EDICOES = [], CLASSIFICACAO = {}, timeDe, elenco, nomePosicao } = dados
   const MAX_ATLETAS = 15
+  const torneioElencos = $('#torneio-elencos')
   let atual = null
 
   // ---------- times e elencos ----------
+  function timesDoTorneio() {
+    const id = torneioElencos.value
+    if (!id) return TIMES
+    const inscritos = new Set((CLASSIFICACAO[id] ?? []).map((linha) => linha.idTime))
+    return TIMES.filter((time) => inscritos.has(time.id))
+  }
+
   function listar() {
     const busca = $('#busca').value.trim().toLowerCase()
-    const lista = TIMES.filter((t) => `${t.nome} ${t.sigla} ${t.curso}`.toLowerCase().includes(busca))
-    $('#total').textContent = `${lista.length} de ${TIMES.length}`
+    const times = timesDoTorneio()
+    const lista = times.filter((t) => `${t.nome} ${t.sigla} ${t.curso}`.toLowerCase().includes(busca))
+    $('#total').textContent = `${lista.length} de ${times.length}`
     $('#lista-times').innerHTML = lista.map((t) => `
       <li><button type="button" class="item${t.id === atual ? ' ativo' : ''}" data-id="${t.id}">
         <span class="sigla">${esc(t.sigla)}</span>
@@ -39,6 +49,16 @@ iniciar('visitante', ({ TIMES, timeDe, elenco, nomePosicao }) => {
 
   $('#busca-jogador').addEventListener('input', mostrarElenco)
   $('#busca').addEventListener('input', listar)
+  torneioElencos.innerHTML += EDICOES.map((e) => `<option value="${e.id}">${esc(`${e.nome_torneio} ${e.semestre_ano}`)}</option>`).join('')
+  torneioElencos.disabled = !EDICOES.length
+  torneioElencos.addEventListener('change', () => {
+    if (!timesDoTorneio().some((time) => time.id === atual)) {
+      atual = null
+      $('#busca-jogador').value = ''
+    }
+    listar()
+    mostrarElenco()
+  })
   $('#lista-times').addEventListener('click', (evento) => {
     const botao = evento.target.closest('[data-id]')
     if (!botao) return
@@ -49,4 +69,10 @@ iniciar('visitante', ({ TIMES, timeDe, elenco, nomePosicao }) => {
   })
 
   listar()
+  abas()
+  if (dados.EDICOES) mostrarRelatorios(dados)
+  else {
+    $('#sel-torneio').disabled = true
+    $('#torneio-info').textContent = 'Classificação e artilharia indisponíveis no momento.'
+  }
 })

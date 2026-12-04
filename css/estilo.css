@@ -59,7 +59,8 @@ button.perigo:hover:not(:disabled) { background: var(--vermelho); border-color: 
 /* ---------- quadra: cabeçalho com marcações de piso ---------- */
 .quadra { position: relative; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; overflow: hidden; padding: 2rem 2rem 1.75rem; background: var(--azul); color: #fff; border-radius: 10px; }
 .quadra::before { content: ""; position: absolute; inset: 12px; border: 2px solid rgba(255, 255, 255, .45); border-radius: 6px; pointer-events: none; background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, .45)) no-repeat 72% 0 / 2px 100%; }
-.quadra::after { content: ""; position: absolute; top: 50%; left: calc(72% - 60px); width: 120px; height: 120px; border: 2px solid rgba(255, 255, 255, .45); border-radius: 50%; transform: translateY(-50%); pointer-events: none; }
+/* O eixo considera 12px de recuo, 2px de borda e 1px até o centro da linha. */
+.quadra::after { content: ""; position: absolute; top: 50%; left: calc(15px + (100% - 30px) * .72); width: 120px; height: 120px; border: 2px solid rgba(255, 255, 255, .45); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
 .quadra-texto, .quadra-acoes { position: relative; z-index: 1; }
 .quadra-acoes { display: flex; gap: .5rem; align-self: flex-start; }
 .quadra h2 { font: 700 clamp(1.9rem, 3.4vw, 2.7rem)/1.05 var(--titulo); }
@@ -107,7 +108,7 @@ dialog h2 { margin-bottom: 1.1rem; font: 700 1.6rem/1.1 var(--titulo); }
   .layout { grid-template-columns: 1fr; }
   .lateral { position: static; max-height: 22rem; }
   .quadra { padding: 1.5rem 1.25rem; }
-  .quadra::after { left: calc(72% - 40px); width: 80px; height: 80px; }
+  .quadra::after { width: 80px; height: 80px; }
   .topo p { padding-left: 0; border-left: 0; }
 }
 

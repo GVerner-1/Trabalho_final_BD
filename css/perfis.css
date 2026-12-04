@@ -14,6 +14,12 @@
 .abas button { margin-bottom: -1px; padding: .7rem 1.25rem; border: 0; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; background: transparent; color: var(--suave); font: 600 1.05rem var(--corpo); }
 .abas button:hover { background: var(--azul-fraco); color: var(--azul); }
 .abas button[aria-selected="true"] { color: var(--azul); border-bottom-color: var(--laranja); }
+.abas-mesario button[aria-selected="true"] { border-bottom-color: var(--azul-topo); }
+.navegacao-comissao { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; border-bottom: 1px solid var(--linha); }
+.navegacao-comissao .abas { border-bottom: 0; }
+.gerenciar-elencos { margin: .25rem 0 .25rem auto; padding: .55rem 1rem; border-radius: 6px; background: var(--azul-topo); color: #fff; font: 600 1rem var(--corpo); text-decoration: none; }
+.gerenciar-elencos:hover { background: var(--azul-escuro); }
+#aba-elencos .lateral-topo label { min-width: 0; }
 .alternar { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--linha); border-radius: 10px; }
 .alternar button { padding: .5rem 1.6rem; border: 0; border-radius: 7px; background: transparent; color: var(--suave); font: 600 1rem var(--corpo); }
 .alternar button:hover { background: var(--azul-fraco); color: var(--azul); }
@@ -22,6 +28,8 @@
 .filtro { display: flex; align-items: end; gap: 1rem; margin-bottom: 1rem; }
 .filtro label { margin: 0; }
 .filtro select { width: auto; min-width: min(100%, 320px); }
+.filtro-mesario { flex-wrap: wrap; }
+.filtro-mesario label, .filtro-mesario select { max-width: 100%; }
 
 /* ---------- etiquetas, tabelas e seleção de linha ---------- */
 .chip { display: inline-block; padding: .05rem .65rem; border-radius: 999px; background: var(--azul-claro); color: var(--azul); font-size: .85rem; font-weight: 600; white-space: nowrap; }

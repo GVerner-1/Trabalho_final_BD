@@ -2,34 +2,34 @@ import { exigir } from './acesso.js'
 
 export async function consultarPainel(banco, pagina, usuario) {
   const perfis = { administrador: 'Administrador', comissao: 'Comissao_Organizadora', mesario: 'Mesario' }
-  if (pagina !== 'visitante') exigir(usuario, [perfis[pagina]])
+  const visitante = pagina === 'visitante'
+  if (!visitante) exigir(usuario, [perfis[pagina]])
   const admin = pagina === 'administrador'
   const comissao = pagina === 'comissao'
   const conexao = await banco.getConnection()
   try {
     await conexao.beginTransaction()
     const linhas = async sql => (await conexao.query(sql))[0]
-    const dados = { email: pagina === 'visitante' ? null : usuario.email }
+    const dados = { email: visitante ? null : usuario.email }
     dados.TIMES = await linhas('SELECT idTime AS id, nome, sigla, curso FROM time ORDER BY nome, idTime')
     dados.ATLETAS = await linhas('SELECT idAtleta,idTime,nome,numero_camisa,posicao' + (admin || comissao ? ',matricula' : '') + ' FROM atleta ORDER BY numero_camisa,nome')
-    if (pagina === 'visitante') {
-      await conexao.commit()
-      return dados
-    }
     dados.EDICOES = await linhas('SELECT idEdicao_torneio AS id,nome_torneio,semestre_ano,data_inicio,data_fim,duracao_partida,tipo_cronometro FROM edicao_torneio ORDER BY data_inicio DESC,id DESC')
     dados.PARTIDAS = await linhas("SELECT idPartida AS id,idEdicao_torneio,idTime1,idTime2,DATE_FORMAT(data_hora,'%Y-%m-%dT%H:%i:%s') AS data_hora,quadra,fase,gols_time1,gols_time2,penaltis_time1,penaltis_time2, data_hora <= NOW() AS encerrada FROM partida ORDER BY data_hora,id")
-    dados.EVENTOS = await linhas('SELECT idSumula_evento AS id,idPartida,idAtleta,tipo_evento,periodo,minuto_jogo,motivo_ocorrencia,jogos_suspensao,status_suspensao FROM sumula_evento ORDER BY id')
-    dados.ARBITROS = await linhas('SELECT idArbitro AS id,nome' + (admin || comissao ? ',cpf,telefone' : '') + ' FROM arbitro ORDER BY nome')
-    if (admin || comissao) dados.INSCRICOES = await linhas('SELECT idEdicao_torneio,idTime,grupo,classificado FROM inscricao_equipe')
+    const inscricoes = await linhas('SELECT idEdicao_torneio,idTime' + (admin || comissao || visitante ? ',grupo,classificado' : '') + ' FROM inscricao_equipe')
+    if (!visitante) {
+      dados.INSCRICOES = inscricoes
+      dados.EVENTOS = await linhas('SELECT idSumula_evento AS id,idPartida,idAtleta,tipo_evento,periodo,minuto_jogo,motivo_ocorrencia,jogos_suspensao,status_suspensao FROM sumula_evento ORDER BY id')
+      dados.ARBITROS = await linhas('SELECT idArbitro AS id,nome' + (admin || comissao ? ',cpf,telefone' : '') + ' FROM arbitro ORDER BY nome')
+      dados.ESCALAS = await linhas('SELECT idPartida,idArbitro,funcao FROM partida_arbitro')
+    }
     if (admin) {
       dados.USUARIOS = await linhas('SELECT idUsuario AS id,nome,email,perfil,ativo FROM usuario ORDER BY nome')
     }
-    dados.ESCALAS = await linhas('SELECT idPartida,idArbitro,funcao FROM partida_arbitro')
-    if (admin || comissao) {
+    if (admin || visitante) {
       const gols = await linhas("SELECT p.idEdicao_torneio AS torneio,e.idAtleta,COUNT(*) AS gols FROM sumula_evento e JOIN partida p USING(idPartida) WHERE e.tipo_evento='Gol' AND p.data_hora <= NOW() GROUP BY p.idEdicao_torneio,e.idAtleta")
       dados.ARTILHARIA = {}
       for (const g of gols) (dados.ARTILHARIA[g.torneio] ??= []).push([g.idAtleta, g.gols])
-      dados.CLASSIFICACAO = classificar(dados.INSCRICOES, dados.PARTIDAS)
+      dados.CLASSIFICACAO = classificar(inscricoes, dados.PARTIDAS)
     }
     await conexao.commit()
     return dados

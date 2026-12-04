@@ -16,16 +16,21 @@
 <body>
   <header class="topo">
     <h1>Futsal universitário</h1>
-    <p>Consulta de times e jogadores</p>
+    <p>Consulta de campeonatos</p>
     <span class="topo-usuario">Visitante <a href="login.html">Sair</a></span>
   </header>
 
   <main class="pagina">
-    <section aria-label="Times e jogadores">
+    <nav class="abas" role="tablist" aria-label="Consultas do visitante">
+      <button type="button" role="tab" data-aba="elencos">Elencos</button>
+      <button type="button" role="tab" data-aba="relatorios">Classificação e artilharia</button>
+    </nav>
+    <section id="aba-elencos" class="aba" role="tabpanel" aria-label="Times e jogadores">
       <div class="layout">
         <aside class="lateral">
           <div class="lateral-topo">
             <div class="titulo-linha"><h2>Times</h2><span id="total" class="suave"></span></div>
+            <label>Torneio <select id="torneio-elencos"><option value="">Todos os torneios</option></select></label>
             <input id="busca" type="search" placeholder="Buscar por nome, sigla ou curso" aria-label="Buscar times">
           </div>
           <ul id="lista-times"></ul>
@@ -52,11 +57,31 @@
         </section>
       </div>
     </section>
+
+    <section id="aba-relatorios" class="aba" role="tabpanel" hidden>
+      <div class="filtro"><label>Torneio <select id="sel-torneio"></select></label></div>
+      <div class="quadra"><div class="quadra-texto" id="torneio-info"></div></div>
+
+      <div class="painel">
+        <div class="painel-topo"><h3>Fase final</h3></div>
+        <div class="chave" id="chave"></div>
+      </div>
+      <div id="classificacao"></div>
+      <div class="painel">
+        <div class="painel-topo"><h3>Artilharia</h3></div>
+        <table id="tb-artilharia"></table>
+      </div>
+      <div class="painel">
+        <div class="painel-topo"><h3>Jogos da fase de grupos</h3></div>
+        <table id="tb-grupos"></table>
+      </div>
+    </section>
   </main>
 
   <footer class="rodape">COM10129 Banco de Dados, UFES/CCENS</footer>
   <div id="aviso" class="aviso" role="status"></div>
   <script src="/js/comum.js"></script>
+  <script src="/js/relatorios.js"></script>
   <script src="/js/visitante.js"></script>
 </body>
 </html>

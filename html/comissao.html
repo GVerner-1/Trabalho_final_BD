@@ -21,17 +21,18 @@
   </header>
 
   <main class="pagina">
-    <nav class="abas" role="tablist" aria-label="Seções da comissão">
-      <button type="button" role="tab" data-aba="torneios">Torneios</button>
-      <button type="button" role="tab" data-aba="times">Times</button>
-      <button type="button" role="tab" data-aba="partidas">Partidas</button>
-      <button type="button" role="tab" data-aba="arbitros">Árbitros</button>
-      <button type="button" role="tab" data-aba="inscricoes">Inscrições</button>
-      <button type="button" role="tab" data-aba="escalas">Escalas</button>
-      <button type="button" role="tab" data-aba="disciplina">Disciplina</button>
-      <button type="button" role="tab" data-aba="relatorios">Classificação e artilharia</button>
+    <nav class="navegacao-comissao" aria-label="Navegação da comissão">
+      <div class="abas" role="tablist" aria-label="Seções da comissão">
+        <button type="button" role="tab" data-aba="torneios">Torneios</button>
+        <button type="button" role="tab" data-aba="times">Times</button>
+        <button type="button" role="tab" data-aba="partidas">Partidas</button>
+        <button type="button" role="tab" data-aba="arbitros">Árbitros</button>
+        <button type="button" role="tab" data-aba="inscricoes">Inscrições</button>
+        <button type="button" role="tab" data-aba="escalas">Escalas</button>
+        <button type="button" role="tab" data-aba="disciplina">Disciplina</button>
+      </div>
+      <a class="gerenciar-elencos" href="index.html">Gerenciar elencos</a>
     </nav>
-    <p><a href="index.html">Gerenciar elencos e atletas</a></p>
 
     <section id="aba-torneios" class="aba" role="tabpanel" hidden>
       <div class="painel">
@@ -89,24 +90,6 @@
         <table id="tb-arbitros"></table>
       </div>
     </section>
-    <section id="aba-relatorios" class="aba" role="tabpanel" hidden>
-      <div class="filtro"><label>Torneio <select id="sel-torneio"></select></label></div>
-      <div class="quadra"><div class="quadra-texto" id="torneio-info"></div></div>
-
-      <div class="painel">
-        <div class="painel-topo"><h3>Fase final</h3></div>
-        <div class="chave" id="chave"></div>
-      </div>
-      <div id="classificacao"></div>
-      <div class="painel">
-        <div class="painel-topo"><h3>Artilharia</h3></div>
-        <table id="tb-artilharia"></table>
-      </div>
-      <div class="painel">
-        <div class="painel-topo"><h3>Jogos da fase de grupos</h3></div>
-        <table id="tb-grupos"></table>
-      </div>
-    </section>
     <section id="aba-inscricoes" class="aba" role="tabpanel" hidden><div class="painel">
       <div class="painel-topo"><h3>Inscrições</h3><div class="barra">
         <button id="inscricoes-novo" class="principal" type="button">Cadastrar</button><button id="inscricoes-editar" type="button" disabled>Editar</button><button id="inscricoes-excluir" type="button" disabled>Excluir</button>
@@ -127,7 +110,6 @@
   <dialog id="dlg"><form></form></dialog>
   <footer class="rodape">COM10129 Banco de Dados, UFES/CCENS</footer>
   <div id="aviso" class="aviso" role="status"></div>
-  <script src="/js/relatorios.js"></script>
   <script src="/js/comum.js"></script>
   <script src="/js/comissao.js"></script>
 </body>
