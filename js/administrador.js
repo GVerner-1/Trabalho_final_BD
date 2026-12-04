@@ -1,5 +1,5 @@
 iniciar('administrador', dados => {
-  const { TIMES, ATLETAS, EDICOES, PARTIDAS, EVENTOS, ARBITROS, USUARIOS, INSCRICOES, ESCALAS, email, timeDe, siglaDe, atletaDe, confronto } = dados
+  const { TIMES, ATLETAS, EDICOES, PARTIDAS, EVENTOS, ARBITROS, USUARIOS, INSCRICOES, ESCALAS, email, timeDe, siglaDe, confronto } = dados
   mostrarRelatorios(dados)
 
   const PERFIS = [['Administrador', 'Administrador'], ['Comissao_Organizadora', 'Comissão organizadora'], ['Mesario', 'Mesário']]
@@ -10,10 +10,6 @@ iniciar('administrador', dados => {
   const GRUPOS = [...new Set(['Grupo A','Grupo B','Unico', ...INSCRICOES.map(i => i.grupo)])].map(g => [g,g === 'Unico' ? 'Grupo único' : g])
   const POSICOES = [['Goleiro', 'Goleiro'], ['Fixo', 'Fixo'], ['Ala', 'Ala'], ['Pivo', 'Pivô']]
   const FUNCOES = [['Arbitro_Principal', 'Árbitro principal'], ['Arbitro_Auxiliar', 'Árbitro auxiliar'], ['Anotador_Cronometrista', 'Anotador e cronometrista']]
-  const TIPOS_EVENTO = { Gol: ['Gol', 'gol'], Cartao_Amarelo: ['Cartão amarelo', 'amarelo'], Cartao_Vermelho: ['Cartão vermelho', 'vermelho'], Falta: ['Falta', ''] }
-  const PERIODOS = ['1° Tempo', '2° Tempo', 'Prorrogação', 'Pênaltis'].map((p) => [p, p])
-  const SUSPENSOES = [[0, 'Nenhum jogo'], [1, '1 jogo'], [2, '2 jogos']]
-  const SITUACOES = [['Nao_aplicavel', 'Não se aplica'], ['Pendente', 'Pendente'], ['Cumprida', 'Cumprida']]
   const SIM_NAO = [[1, 'Sim'], [0, 'Não']]
 
   const rotuloDe = (lista, valor) => lista.find(([v]) => v === valor)?.[1] ?? valor
@@ -23,14 +19,12 @@ iniciar('administrador', dados => {
   const rotuloTorneio = (x) => `${x.nome_torneio} ${x.semestre_ano}`
   const rotuloTime = (id) => `${siglaDe(id)} – ${timeDe(id).nome}`
   const rotuloPartida = (p) => `${siglaDe(p.idTime1)} × ${siglaDe(p.idTime2)}, ${p.fase.replace('_', ' ')}, ${fmtDataHora(p.data_hora)}`
-  const rotuloAtleta = (a) => `${siglaDe(a.idTime)} ${a.numero_camisa} – ${a.nome}`
   const cpfFormatado = (cpf) => cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4')
   const opcoes = {
     torneios: EDICOES.map((x) => [x.id, rotuloTorneio(x)]),
     times: TIMES.map((t) => [t.id, rotuloTime(t.id)]),
     partidas: PARTIDAS.map((p) => [p.id, rotuloPartida(p)]),
-    arbitros: ARBITROS.map((a) => [a.id, a.nome]),
-    atletas: ATLETAS.map((a) => [a.idAtleta, rotuloAtleta(a)])
+    arbitros: ARBITROS.map((a) => [a.id, a.nome])
   }
   const numero = { tipo: 'number', atributos: 'min="0"' }
 
@@ -170,30 +164,6 @@ iniciar('administrador', dados => {
       },
       vinculos: (p) => [EVENTOS.some((v) => v.idPartida === p.id) && 'eventos de súmula', ESCALAS.some((s) => s.idPartida === p.id) && 'escalas de arbitragem'],
       rotulo: (p) => `a partida ${confronto(p)}`
-    },
-    sumula: {
-      titulo: 'Súmula', singular: 'evento', linhas: EVENTOS,
-      colunas: [
-        ['Partida', (v) => rotuloPartida(partidaDe(v.idPartida))], ['Período', (v) => v.periodo], ['Minuto', (v) => `${v.minuto_jogo}'`, 'num'],
-        ['Evento', (v) => chip(...TIPOS_EVENTO[v.tipo_evento])], ['Atleta', (v) => rotuloAtleta(atletaDe(v.idAtleta))],
-        ['Suspensão', (v) => (v.jogos_suspensao ? `${v.jogos_suspensao} ${v.jogos_suspensao === 1 ? 'jogo' : 'jogos'}, ${v.status_suspensao.toLowerCase()}` : '—')]
-      ],
-      campos: [
-        { nome: 'idPartida', rotulo: 'Partida', opcoes: opcoes.partidas },
-        { nome: 'tipo_evento', rotulo: 'Evento', opcoes: Object.entries(TIPOS_EVENTO).map(([v, t]) => [v, t[0]]) },
-        { nome: 'periodo', rotulo: 'Período', opcoes: PERIODOS },
-        { nome: 'minuto_jogo', rotulo: 'Minuto do jogo', ...numero },
-        { nome: 'idAtleta', rotulo: 'Atleta', opcoes: opcoes.atletas },
-        { nome: 'motivo_ocorrencia', rotulo: 'Motivo da ocorrência', atributos: 'maxlength="150"', obrigatorio: false },
-        { nome: 'jogos_suspensao', rotulo: 'Jogos de suspensão', opcoes: SUSPENSOES },
-        { nome: 'status_suspensao', rotulo: 'Situação da suspensão', opcoes: SITUACOES }
-      ],
-      validar: () => (d) => {
-        if (d.jogos_suspensao !== '0' && d.status_suspensao === 'Nao_aplicavel') return 'Informe se a suspensão está pendente ou cumprida.'
-        if (d.jogos_suspensao === '0' && d.status_suspensao !== 'Nao_aplicavel') return 'Sem jogos de suspensão, a situação deve ser “Não se aplica”.'
-        return ''
-      },
-      rotulo: (v) => `o evento do minuto ${v.minuto_jogo}`
     },
     arbitros: {
       titulo: 'Árbitros', singular: 'árbitro', linhas: ARBITROS,

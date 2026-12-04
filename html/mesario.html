@@ -21,14 +21,18 @@
   </header>
 
   <main class="pagina">
-    <nav class="abas" role="tablist" aria-label="Seções do mesário">
+    <nav class="abas abas-mesario" role="tablist" aria-label="Seções do mesário">
       <button type="button" role="tab" data-aba="partidas">Partidas</button>
       <button type="button" role="tab" data-aba="sumula">Súmula</button>
-      <button type="button" role="tab" data-aba="consultas">Torneios, elencos e escalas</button>
+      <button type="button" role="tab" data-aba="torneios">Torneios</button>
+      <button type="button" role="tab" data-aba="elencos">Elencos</button>
     </nav>
 
     <section id="aba-partidas" class="aba" role="tabpanel" hidden>
-      <div class="filtro"><label>Fase <select id="filtro-fase"></select></label></div>
+      <div class="filtro filtro-mesario">
+        <label>Fase <select id="filtro-fase"></select></label>
+        <label>Torneio <select id="filtro-torneio"></select></label>
+      </div>
       <div class="painel">
         <div class="painel-topo">
           <h3>Partidas</h3>
@@ -39,7 +43,9 @@
     </section>
 
     <section id="aba-sumula" class="aba" role="tabpanel" hidden>
-      <div class="filtro">
+      <div class="filtro filtro-mesario">
+        <label>Torneio <select id="sumula-torneio"></select></label>
+        <label>Fase <select id="sumula-fase"></select></label>
         <label>Partida <select id="sel-partida"></select></label>
       </div>
       <div class="quadra placar"><div class="quadra-texto" id="placar"></div></div>
@@ -55,10 +61,15 @@
         <table id="tb-eventos"></table>
       </div>
     </section>
-    <section id="aba-consultas" class="aba" role="tabpanel" hidden>
+    <section id="aba-torneios" class="aba" role="tabpanel" hidden>
       <div class="painel"><h3>Torneios</h3><table id="tb-torneios"></table></div>
-      <div class="painel"><h3>Elencos</h3><label>Time <select id="consulta-time"></select></label><table id="tb-atletas"></table></div>
-      <div class="painel"><h3>Escalas de arbitragem</h3><table id="tb-escalas"></table></div>
+    </section>
+    <section id="aba-elencos" class="aba" role="tabpanel" hidden>
+      <div class="filtro filtro-mesario">
+        <label>Torneio <select id="elencos-torneio"></select></label>
+        <label>Time <select id="consulta-time"></select></label>
+      </div>
+      <div class="painel"><h3>Elencos</h3><table id="tb-atletas"></table></div>
     </section>
   </main>
 

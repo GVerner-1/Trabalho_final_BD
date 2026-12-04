@@ -1,4 +1,4 @@
-iniciar('mesario', ({ TIMES, EDICOES, ESCALAS, ARBITROS, PARTIDAS, EVENTOS, siglaDe, elenco, atletaDe, confronto }) => {
+iniciar('mesario', ({ TIMES, EDICOES, INSCRICOES, PARTIDAS, EVENTOS, ARBITROS, ESCALAS, siglaDe, elenco, atletaDe, confronto }) => {
   const FASES = ['Grupos', 'Oitavas', 'Quartas', 'Semifinal', 'Final', 'Jogo_Extra'].map((f) => [f, f.replace('_', ' ')])
   const TIPOS = {
     Gol: ['Gol', 'gol'], Cartao_Amarelo: ['Cartão amarelo', 'amarelo'],
@@ -9,8 +9,26 @@ iniciar('mesario', ({ TIMES, EDICOES, ESCALAS, ARBITROS, PARTIDAS, EVENTOS, sigl
   const SITUACOES = [['Nao_aplicavel', 'Não se aplica'], ['Pendente', 'Pendente'], ['Cumprida', 'Cumprida']]
 
   const rotuloFase = (p) => p.fase.replace('_', ' ')
+  const opcoesFase = '<option value="">Todas as fases</option>'
+    + FASES.filter(([fase]) => PARTIDAS.some((p) => p.fase === fase)).map(([v, r]) => `<option value="${v}">${r}</option>`).join('')
+  const opcoesTorneio = '<option value="">Todos os torneios</option>'
+    + EDICOES.map((e) => `<option value="${e.id}">${esc(`${e.nome_torneio} ${e.semestre_ano}`)}</option>`).join('')
+
+  function filtrarPartidas(torneio, fase) {
+    return PARTIDAS.filter((p) => (!fase || p.fase === fase)
+      && (!torneio || String(p.idEdicao_torneio) === torneio))
+  }
 
   // ---------- partidas ----------
+  const nomesArbitros = new Map(ARBITROS.map((a) => [a.id, a.nome]))
+  const arbitrosPorPartida = new Map()
+  for (const escala of ESCALAS) {
+    if (escala.funcao !== 'Arbitro_Principal') continue
+    const nomes = arbitrosPorPartida.get(escala.idPartida) ?? []
+    nomes.push(nomesArbitros.get(escala.idArbitro))
+    arbitrosPorPartida.set(escala.idPartida, nomes)
+  }
+
   function validarPartida(d) {
     const [a, b] = [d.penaltis_time1, d.penaltis_time2]
     if ((a === '') !== (b === '')) return 'Informe os pênaltis dos dois times ou deixe os dois em branco.'
@@ -31,17 +49,20 @@ iniciar('mesario', ({ TIMES, EDICOES, ESCALAS, ARBITROS, PARTIDAS, EVENTOS, sigl
 
   function renderPartidas() {
     const fase = $('#filtro-fase').value
+    const torneio = $('#filtro-torneio').value
     tabela('#tb-partidas', [
       ['Data e hora', (p) => fmtDataHora(p.data_hora)],
       ['Fase', rotuloFase],
       ['Confronto', confronto, 'confronto'],
-      ['Quadra', (p) => p.quadra]
-    ], PARTIDAS.filter((p) => !fase || p.fase === fase))
+      ['Quadra', (p) => p.quadra],
+      ['Árbitro', (p) => arbitrosPorPartida.get(p.id)?.join(', ') || '—']
+    ], filtrarPartidas(torneio, fase))
   }
 
-  $('#filtro-fase').innerHTML = '<option value="">Todas as fases</option>'
-    + FASES.filter(([fase]) => PARTIDAS.some((p) => p.fase === fase)).map(([v, r]) => `<option value="${v}">${r}</option>`).join('')
+  $('#filtro-fase').innerHTML = opcoesFase
   $('#filtro-fase').addEventListener('change', renderPartidas)
+  $('#filtro-torneio').innerHTML = opcoesTorneio
+  $('#filtro-torneio').addEventListener('change', renderPartidas)
   ligarBotoes('#tb-partidas', [['#editar-partida', editarPartida]])
   renderPartidas()
 
@@ -73,7 +94,11 @@ iniciar('mesario', ({ TIMES, EDICOES, ESCALAS, ARBITROS, PARTIDAS, EVENTOS, sigl
   function renderSumula() {
     const p = partidaAtual()
     $('#novo-evento').disabled = !p || ![...elenco(p.idTime1),...elenco(p.idTime2)].length
-    if (!p) { $('#placar').textContent = 'Nenhuma partida cadastrada.'; tabela('#tb-eventos',[['Evento', e => e.tipo_evento]],[]); return }
+    if (!p) {
+      $('#placar').textContent = PARTIDAS.length ? 'Nenhuma partida encontrada com os filtros selecionados.' : 'Nenhuma partida cadastrada.'
+      tabela('#tb-eventos', [['Evento', e => e.tipo_evento]], [])
+      return
+    }
     $('#placar').innerHTML = `<span class="sigla-grande">${esc(rotuloFase(p))}</span>
       <h2>${esc(confronto(p))}</h2><p>${esc(p.quadra)}, ${esc(fmtDataHora(p.data_hora))}</p>`
     const eventos = EVENTOS.filter((e) => e.idPartida === p.id)
@@ -88,15 +113,37 @@ iniciar('mesario', ({ TIMES, EDICOES, ESCALAS, ARBITROS, PARTIDAS, EVENTOS, sigl
     ], eventos)
   }
 
-  $('#sel-partida').innerHTML = PARTIDAS.map((p) => `<option value="${p.id}">${esc(`${siglaDe(p.idTime1)} × ${siglaDe(p.idTime2)}, ${rotuloFase(p)}, ${fmtDataHora(p.data_hora)}`)}</option>`).join('')
-  const selecionada = new URL(location.href).searchParams.get('partida')
-  if (PARTIDAS.some(p => String(p.id) === selecionada)) $('#sel-partida').value = selecionada
-  $('#sel-partida').addEventListener('change', () => {
+  const torneioSumula = $('#sumula-torneio')
+  const faseSumula = $('#sumula-fase')
+  const seletorPartida = $('#sel-partida')
+
+  function preencherPartidasSumula(selecionada) {
+    const partidas = filtrarPartidas(torneioSumula.value, faseSumula.value)
+    seletorPartida.innerHTML = partidas.map((p) => `<option value="${p.id}">${esc(`${siglaDe(p.idTime1)} × ${siglaDe(p.idTime2)}, ${rotuloFase(p)}, ${fmtDataHora(p.data_hora)}`)}</option>`).join('')
+      || '<option value="">Nenhuma partida encontrada</option>'
+    seletorPartida.disabled = !partidas.length
+    if (partidas.some((p) => String(p.id) === selecionada)) seletorPartida.value = selecionada
+  }
+
+  function atualizarSumula() {
     const url = new URL(location.href)
-    url.searchParams.set('partida',$('#sel-partida').value)
-    history.replaceState(null,'',url)
+    if (seletorPartida.value) url.searchParams.set('partida', seletorPartida.value)
+    else url.searchParams.delete('partida')
+    history.replaceState(null, '', url)
     renderSumula()
-  })
+  }
+
+  function aplicarFiltrosSumula() {
+    preencherPartidasSumula(seletorPartida.value)
+    atualizarSumula()
+  }
+
+  torneioSumula.innerHTML = opcoesTorneio
+  faseSumula.innerHTML = opcoesFase
+  preencherPartidasSumula(new URL(location.href).searchParams.get('partida'))
+  torneioSumula.addEventListener('change', aplicarFiltrosSumula)
+  faseSumula.addEventListener('change', aplicarFiltrosSumula)
+  seletorPartida.addEventListener('change', atualizarSumula)
   $('#novo-evento').addEventListener('click', () => formularioEvento('Registrar evento', {}))
   ligarBotoes('#tb-eventos', [
     ['#editar-evento', (e) => formularioEvento('Editar evento', e)],
@@ -104,13 +151,33 @@ iniciar('mesario', ({ TIMES, EDICOES, ESCALAS, ARBITROS, PARTIDAS, EVENTOS, sigl
   ])
   renderSumula()
   tabela('#tb-torneios',[['Torneio',e => e.nome_torneio],['Semestre',e => e.semestre_ano],['Início',e => fmtData(e.data_inicio)],['Fim',e => fmtData(e.data_fim)]],EDICOES,{leitura:true})
-  $('#consulta-time').innerHTML = TIMES.map(t => `<option value="${t.id}">${esc(t.nome)}</option>`).join('')
-  const mostrarAtletas = () => tabela('#tb-atletas',[['Atleta',a => a.nome],['Camisa',a => a.numero_camisa],['Posição',a => a.posicao]],elenco(Number($('#consulta-time').value)),{leitura:true})
-  $('#consulta-time').onchange = mostrarAtletas
-  mostrarAtletas()
-  tabela('#tb-escalas',[
-    ['Partida',s => { const p = PARTIDAS.find(p => p.id === s.idPartida); return confronto(p) + ' · ' + fmtDataHora(p.data_hora) }],
-    ['Árbitro',s => ARBITROS.find(a => a.id === s.idArbitro).nome],['Função',s => s.funcao.replaceAll('_',' ')]
-  ],ESCALAS,{leitura:true})
+
+  const torneioElencos = $('#elencos-torneio')
+  const timeElencos = $('#consulta-time')
+
+  function mostrarAtletas() {
+    const atletas = timeElencos.value ? elenco(Number(timeElencos.value)) : []
+    tabela('#tb-atletas', [['Atleta', a => a.nome], ['Camisa', a => a.numero_camisa], ['Posição', a => a.posicao]], atletas, { leitura: true })
+  }
+
+  function atualizarTimesElencos() {
+    const torneio = torneioElencos.value
+    const timeSelecionado = timeElencos.value
+    const inscritos = new Set((INSCRICOES ?? []).filter((i) => String(i.idEdicao_torneio) === torneio).map((i) => i.idTime))
+    const times = torneio ? TIMES.filter((t) => inscritos.has(t.id)) : TIMES
+    timeElencos.innerHTML = times.map((t) => `<option value="${t.id}">${esc(t.nome)}</option>`).join('')
+      || '<option value="">Nenhum time inscrito</option>'
+    timeElencos.disabled = !times.length
+    if (times.some((t) => String(t.id) === timeSelecionado)) timeElencos.value = timeSelecionado
+    mostrarAtletas()
+  }
+
+  torneioElencos.innerHTML = INSCRICOES == null
+    ? '<option value="">Filtro indisponível</option>'
+    : opcoesTorneio
+  torneioElencos.disabled = INSCRICOES == null
+  torneioElencos.addEventListener('change', atualizarTimesElencos)
+  timeElencos.addEventListener('change', mostrarAtletas)
+  atualizarTimesElencos()
   abas()
 })

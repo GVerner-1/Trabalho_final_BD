@@ -54,10 +54,10 @@ Para configurar as três contas de teste no banco indicado pelo `.env`, execute 
 
 | Perfil | Operações |
 | --- | --- |
-| Visitante | Listar times e consultar jogadores por equipe e nome, sem login. |
+| Visitante | Listar times, consultar jogadores, classificação e artilharia por torneio, sem login. |
 | Administrador | Cadastrar, consultar, editar e excluir usuários, torneios, times, inscrições, atletas, partidas, eventos, árbitros e escalas. Também pode redefinir senhas, bloquear contas e abrir a tela de elencos para transferir atletas. |
-| Comissão organizadora | Gerenciar torneios, times, elencos, inscrições, grupos, homologação, agendamento e escalas de arbitragem. Consultar classificação e artilharia e agravar um cartão vermelho de um para dois jogos. |
-| Mesário | Consultar torneios, partidas, elencos e escalas. Lançar gols e pênaltis no placar e gerenciar eventos da súmula, respeitando as decisões disciplinares da comissão. |
+| Comissão organizadora | Gerenciar torneios, times, elencos, inscrições, grupos, homologação, agendamento e escalas de arbitragem. Agravar um cartão vermelho de um para dois jogos. |
+| Mesário | Consultar torneios, partidas e elencos por torneio. Lançar gols e pênaltis no placar e gerenciar eventos da súmula, respeitando as decisões disciplinares da comissão. |
 
 Para experimentar os perfis, entre como administrador e use **Usuários → Cadastrar usuário**. Informe e-mail, senha, perfil e situação ativa. Depois clique em **Sair** e entre com a nova conta. O visitante entra pelo botão **Entrar como visitante**.
 

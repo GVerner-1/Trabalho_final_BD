@@ -48,7 +48,6 @@ function montarComissao({EDICOES, TIMES, PARTIDAS, ARBITROS, ESCALAS, INSCRICOES
 
 iniciar('comissao', dados => {
   const { TIMES, EDICOES, PARTIDAS, ARBITROS, siglaDe, elenco, confronto } = dados
-  mostrarRelatorios(dados)
   const DURACOES = [15, 20, 30, 40].map((d) => [d, `${d} minutos`])
   const CRONOMETROS = [['Continuo', 'Contínuo'], ['Paralisado', 'Com paralisação']]
   const GRUPOS = [['Grupo A', 'Grupo A'], ['Grupo B', 'Grupo B'], ['Unico', 'Grupo único']]
