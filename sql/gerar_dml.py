@@ -64,7 +64,7 @@ vals = []
 for i in range(1, QTD_TIMES + 1):
     curso = CURSOS[i % len(CURSOS)]
     sigla = f"T{i:02d}" if i < 100 else f"A{i - 99:02d}"
-    vals.append(f"  ('Atlética {curso} {i}', '{sigla}', '{curso}')")
+    vals.append(f"  ('{curso} {i} Clube', '{sigla}', '{curso}')")
 linhas.append(",\n".join(vals) + ";\n")
 
 #ÁRBITRO
