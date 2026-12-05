@@ -41,16 +41,30 @@ function mostrarRelatorios({ EDICOES, PARTIDAS, CLASSIFICACAO, ARTILHARIA, timeD
     }).join('') || '<p class="suave">A fase final ainda não tem jogos definidos.</p>'
   }
 
-  function renderJogosMataMata(rodadas) {
-    const destino = $('#jogos-mata-mata')
-    destino.innerHTML = '<table></table>'.repeat(rodadas.length || 1)
-    const tabelas = destino.querySelectorAll('table')
-    if (!rodadas.length) tabela(tabelas[0], colunasJogos, [], { leitura: true })
-    rodadas.forEach(([fase, jogos], indice) => {
-      const tabelaFase = tabelas[indice]
-      tabela(tabelaFase, colunasJogos, jogos, { leitura: true })
-      tabelaFase.createCaption().textContent = RODADAS[fase]
-    })
+  function renderTabelasJogos(seletor, secoes) {
+    const destino = $(seletor)
+    destino.replaceChildren()
+    for (const [titulo, jogos] of secoes.length ? secoes : [['', []]]) {
+      const tabelaJogos = document.createElement('table')
+      destino.append(tabelaJogos)
+      tabela(tabelaJogos, colunasJogos, jogos, { leitura: true })
+      if (titulo) tabelaJogos.createCaption().textContent = titulo
+    }
+  }
+
+  function renderJogosGrupos(partidas, classificacao) {
+    const grupoPorTime = new Map(classificacao.map(({ idTime, grupo }) => [idTime, grupo]))
+    const jogosPorGrupo = new Map([...grupoPorTime.values()].map((grupo) => [grupo, []]))
+    const semGrupo = []
+    for (const p of partidas) {
+      if (p.fase !== 'Grupos') continue
+      const grupo = grupoPorTime.get(p.idTime1)
+      if (grupo && grupo === grupoPorTime.get(p.idTime2)) jogosPorGrupo.get(grupo).push(p)
+      else semGrupo.push(p)
+    }
+    const secoes = [...jogosPorGrupo].filter(([, jogos]) => jogos.length)
+    if (semGrupo.length) secoes.push(['Grupo não identificado', semGrupo])
+    renderTabelasJogos('#jogos-grupos', secoes)
   }
 
   // ---------- partidas: classificação e artilharia ----------
@@ -95,10 +109,10 @@ function mostrarRelatorios({ EDICOES, PARTIDAS, CLASSIFICACAO, ARTILHARIA, timeD
       .map((fase) => [fase, partidas.filter((p) => p.fase === fase)])
       .filter(([, jogos]) => jogos.length)
     renderChave(rodadas)
-    renderJogosMataMata(rodadas)
+    renderTabelasJogos('#jogos-mata-mata', rodadas.map(([fase, jogos]) => [RODADAS[fase], jogos]))
     renderClassificacao(id)
     renderArtilharia(id)
-    tabela('#tb-grupos', colunasJogos, partidas.filter((p) => p.fase === 'Grupos'), { leitura: true })
+    renderJogosGrupos(partidas, CLASSIFICACAO[id] ?? [])
     if (!e) {
       $('#torneio-info').textContent = 'Nenhum torneio cadastrado.'
       return

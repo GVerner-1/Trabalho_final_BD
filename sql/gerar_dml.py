@@ -1,6 +1,7 @@
 import os
 import random
 from datetime import date, datetime, timedelta
+from hashlib import scrypt, sha256
 
 random.seed(42)
 
@@ -28,6 +29,91 @@ QUADRAS = [
 
 def nome_aleatorio():
     return f"{random.choice(NOMES)} {random.choice(SOBRENOMES)} {random.choice(SOBRENOMES)}"
+
+
+def adicionar_copa_ufes(linhas, atletas_por_time, id_edicao, id_real, primeiro_atleta, primeira_partida):
+    def inserir(tabela, colunas, registros):
+        campos = ", ".join(f"`{coluna}`" for coluna in colunas.split())
+        linhas.append(f"INSERT INTO `{tabela}` ({campos}) VALUES")
+        linhas.append(",\n".join(f"  ({registro})" for registro in registros) + ";\n")
+
+    linhas.append("-- Copa Ufes 2026: edição completa de demonstração")
+    inserir("edicao_torneio", "nome_torneio semestre_ano data_inicio data_fim duracao_partida tipo_cronometro", [
+        "'Copa Ufes', '2026/2', '2026-11-16', '2026-11-29', 30, 'Continuo'"
+    ])
+    inserir("time", "nome sigla curso", ["'Real System', 'RSY', 'Sistemas de Informação'"])
+    real = [
+        ("Davi Monteiro", "Goleiro"), ("Lucas Almeida", "Fixo"), ("Rafael Costa", "Ala"),
+        ("Bruno Martins", "Ala"), ("Felipe Rocha", "Pivo")
+    ]
+    inserir("atleta", "idTime nome matricula numero_camisa posicao", [
+        f"{id_real}, '{nome}', 'RS2026{i:04d}', {i}, '{posicao}'"
+        for i, (nome, posicao) in enumerate(real, start=1)
+    ])
+    elencos = {**atletas_por_time, id_real: list(range(primeiro_atleta, primeiro_atleta + len(real)))}
+    times = [id_real, *range(1, 32)]
+    grupos = [times[i:i + 4] for i in range(0, len(times), 4)]
+    inserir("inscricao_equipe", "idEdicao_torneio idTime grupo classificado", [
+        f"{id_edicao}, {time}, 'Grupo {letra}', {int(posicao < 2)}"
+        for letra, grupo in zip("ABCDEFGH", grupos)
+        for posicao, time in enumerate(grupo)
+    ])
+    inserir("inscricao_atleta", "idEdicao_torneio idTime idAtleta", [
+        f"{id_edicao}, {time}, {atleta}" for time in times for atleta in elencos[time]
+    ])
+
+    jogos_grupos = []
+    for rodada in [[(0, 3), (1, 2)], [(0, 2), (1, 3)], [(0, 1), (2, 3)]]:
+        jogos_grupos.extend((grupo[a], grupo[b]) for grupo in grupos for a, b in rodada)
+
+    partidas, escalas, eventos = [], [], []
+    sorteio = random.Random(2026)
+
+    def registrar_partida(fase, inicio, mandante, visitante, gols, penaltis=(None, None)):
+        indice = len(partidas)
+        id_partida = primeira_partida + indice
+        quadra = QUADRAS[indice % len(QUADRAS)]
+        p1, p2 = ("NULL" if p is None else str(p) for p in penaltis)
+        partidas.append(
+            f"{id_edicao}, {mandante}, {visitante}, '{inicio}', '{quadra}', "
+            f"'{fase}', {gols[0]}, {gols[1]}, {p1}, {p2}"
+        )
+        for j, funcao in enumerate(("Arbitro_Principal", "Arbitro_Auxiliar", "Anotador_Cronometrista")):
+            escalas.append(f"{id_partida}, {(indice * 3 + j) % 12 + 1}, '{funcao}'")
+        for time, total in zip((mandante, visitante), gols):
+            for _ in range(total):
+                atleta = sorteio.choice(elencos[time][1:])
+                periodo = sorteio.choice(("1° Tempo", "2° Tempo"))
+                minuto = sorteio.randint(1, 15)
+                eventos.append(f"{id_partida}, {atleta}, 'Gol', '{periodo}', {minuto}, NULL, 0, 'Nao_aplicavel'")
+
+    inicio_grupos = datetime(2026, 11, 16, 9)
+    for indice, (mandante, visitante) in enumerate(jogos_grupos):
+        dia, horario = divmod(indice, 8)
+        registrar_partida("Grupos", inicio_grupos + timedelta(days=dia, hours=horario),
+                          mandante, visitante, (sorteio.randint(2, 4), sorteio.randint(0, 1)))
+
+    a, b, c, d, e, f, g, h = grupos
+    confrontos = [(a[0], b[1]), (c[0], d[1]), (e[0], f[1]), (g[0], h[1]),
+                  (b[0], a[1]), (d[0], c[1]), (f[0], e[1]), (h[0], g[1])]
+    for fase, dia in [("Oitavas", 23), ("Quartas", 25), ("Semifinal", 27), ("Final", 29)]:
+        vencedores = []
+        for indice, (mandante, visitante) in enumerate(confrontos):
+            vencedor = id_real if id_real in (mandante, visitante) else sorteio.choice((mandante, visitante))
+            penaltis = (None, None)
+            if fase == "Oitavas" and indice in (2, 6):
+                gols = (2, 2)
+                penaltis = (4, 3) if vencedor == mandante else (3, 4)
+            else:
+                gols = (3, 1) if vencedor == mandante else (1, 3)
+            inicio = datetime(2026, 11, dia, 9) + timedelta(hours=indice)
+            registrar_partida(fase, inicio, mandante, visitante, gols, penaltis)
+            vencedores.append(vencedor)
+        confrontos = list(zip(vencedores[::2], vencedores[1::2]))
+
+    inserir("partida", "idEdicao_torneio idTime1 idTime2 data_hora quadra fase gols_time1 gols_time2 penaltis_time1 penaltis_time2", partidas)
+    inserir("partida_arbitro", "idPartida idArbitro funcao", escalas)
+    inserir("sumula_evento", "idPartida idAtleta tipo_evento periodo minuto_jogo motivo_ocorrencia jogos_suspensao status_suspensao", eventos)
 
 
 linhas = [
@@ -89,6 +175,16 @@ for i in range(1, QTD_USUARIOS + 1):
         f"  ('{nome_aleatorio()}', 'usuario{i:03d}@ufes.br', "
         f"'$2b$12$hashSimuladoUsuario{i:03d}Seguranca', '{perfil}', {ativo})"
     )
+
+for login, nome, perfil in [
+    ("admin", "Administrador", "Administrador"),
+    ("mesario", "Mesário", "Mesario"),
+    ("comissao", "Comissão organizadora", "Comissao_Organizadora")
+]:
+    # As contas são públicas na simulação. Sais distintos e estáveis tornam a carga reproduzível.
+    sal = sha256(f"copa-ufes-demonstracao:{login}".encode()).hexdigest()[:32]
+    hash_senha = scrypt(f"{login}1234".encode(), salt=sal.encode(), n=16384, r=8, p=1, dklen=64).hex()
+    vals.append(f"  ('{nome}', '{login}@ufes.br', 'scrypt:{sal}:{hash_senha}', '{perfil}', 1)")
 linhas.append(",\n".join(vals) + ";\n")
 
 #INSCRIÇÕES DE EQUIPE
@@ -126,6 +222,15 @@ for tm_id in range(1, QTD_TIMES + 1):
         vals.append(f"  ({tm_id}, '{nome_aleatorio()}', '{matricula}', {camisas[idx]}, '{posicoes[idx]}')")
         atletas_por_time[tm_id].append(seq_atleta)
         seq_atleta += 1
+linhas.append(",\n".join(vals) + ";\n")
+
+# INSCRIÇÕES DE ATLETAS
+linhas.append("INSERT INTO `inscricao_atleta` (`idEdicao_torneio`, `idTime`, `idAtleta`) VALUES")
+vals = []
+for ed_id, inscricoes in inscricoes_por_edicao.items():
+    for grupo in ("Grupo A", "Grupo B"):
+        for tm_id in inscricoes[grupo]:
+            vals.extend(f"  ({ed_id}, {tm_id}, {at_id})" for at_id in atletas_por_time[tm_id])
 linhas.append(",\n".join(vals) + ";\n")
 
 #PARTIDA E SÚMULA DE EVENTOS
@@ -252,6 +357,8 @@ linhas.append(
     "`motivo_ocorrencia`, `jogos_suspensao`, `status_suspensao`) VALUES"
 )
 linhas.append(",\n".join(vals_eventos) + ";\n")
+
+adicionar_copa_ufes(linhas, atletas_por_time, QTD_EDICOES + 1, QTD_TIMES + 1, seq_atleta, QTD_PARTIDAS + 1)
 
 caminho_saida = os.path.join(os.path.dirname(os.path.abspath(__file__)), "dml_futsal.sql")
 with open(caminho_saida, "w", encoding="utf-8") as arquivo:

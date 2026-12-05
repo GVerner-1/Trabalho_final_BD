@@ -76,6 +76,21 @@ CREATE TABLE `atleta` (
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE `inscricao_atleta` (
+  `idEdicao_torneio` INT NOT NULL,
+  `idTime` INT NOT NULL,
+  `idAtleta` INT NOT NULL,
+  PRIMARY KEY (`idEdicao_torneio`, `idTime`, `idAtleta`),
+  KEY `idx_inscricao_atleta_atleta` (`idAtleta`),
+  CONSTRAINT `fk_inscricao_atleta_equipe`
+    FOREIGN KEY (`idEdicao_torneio`, `idTime`)
+    REFERENCES `inscricao_equipe` (`idEdicao_torneio`, `idTime`)
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_inscricao_atleta_atleta`
+    FOREIGN KEY (`idAtleta`) REFERENCES `atleta` (`idAtleta`)
+    ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE `partida` (
   `idPartida` INT NOT NULL AUTO_INCREMENT,
   `idEdicao_torneio` INT NOT NULL,

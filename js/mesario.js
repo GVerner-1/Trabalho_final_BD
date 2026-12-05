@@ -1,4 +1,4 @@
-iniciar('mesario', ({ TIMES, EDICOES, INSCRICOES, PARTIDAS, EVENTOS, ARBITROS, ESCALAS, siglaDe, elenco, atletaDe, confronto }) => {
+iniciar('mesario', ({ TIMES, EDICOES, PARTIDAS, EVENTOS, ARBITROS, ESCALAS, siglaDe, elenco, atletaDe, confronto }) => {
   const FASES = ['Grupos', 'Oitavas', 'Quartas', 'Semifinal', 'Final', 'Jogo_Extra'].map((f) => [f, f.replace('_', ' ')])
   const TIPOS = {
     Gol: ['Gol', 'gol'], Cartao_Amarelo: ['Cartão amarelo', 'amarelo'],
@@ -154,17 +154,39 @@ iniciar('mesario', ({ TIMES, EDICOES, INSCRICOES, PARTIDAS, EVENTOS, ARBITROS, E
 
   const torneioElencos = $('#elencos-torneio')
   const timeElencos = $('#consulta-time')
+  const statusElencos = $('#status-elencos')
+  let elencosEdicao = {}
+  let consultaElencos = 0
 
   function mostrarAtletas() {
-    const atletas = timeElencos.value ? elenco(Number(timeElencos.value)) : []
+    const idTime = Number(timeElencos.value)
+    const atletas = torneioElencos.value ? elencosEdicao[idTime] ?? [] : elenco(idTime)
     tabela('#tb-atletas', [['Atleta', a => a.nome], ['Camisa', a => a.numero_camisa], ['Posição', a => a.posicao]], atletas, { leitura: true })
   }
 
-  function atualizarTimesElencos() {
+  async function atualizarTimesElencos() {
+    const consulta = ++consultaElencos
     const torneio = torneioElencos.value
     const timeSelecionado = timeElencos.value
-    const inscritos = new Set((INSCRICOES ?? []).filter((i) => String(i.idEdicao_torneio) === torneio).map((i) => i.idTime))
-    const times = torneio ? TIMES.filter((t) => inscritos.has(t.id)) : TIMES
+    elencosEdicao = {}
+    statusElencos.textContent = ''
+    if (torneio) {
+      statusElencos.textContent = 'Carregando elencos...'
+      timeElencos.disabled = true
+      mostrarAtletas()
+      try {
+        const resultado = await api(`/api/torneios/${torneio}/elencos`)
+        if (consulta !== consultaElencos) return
+        elencosEdicao = resultado
+        statusElencos.textContent = ''
+      } catch (erro) {
+        if (consulta !== consultaElencos) return
+        statusElencos.textContent = 'Não foi possível carregar os elencos desta edição.'
+        avisar(erro.message, true)
+        return
+      }
+    }
+    const times = torneio ? TIMES.filter((t) => Object.hasOwn(elencosEdicao, t.id)) : TIMES
     timeElencos.innerHTML = times.map((t) => `<option value="${t.id}">${esc(t.nome)}</option>`).join('')
       || '<option value="">Nenhum time inscrito</option>'
     timeElencos.disabled = !times.length
@@ -172,10 +194,8 @@ iniciar('mesario', ({ TIMES, EDICOES, INSCRICOES, PARTIDAS, EVENTOS, ARBITROS, E
     mostrarAtletas()
   }
 
-  torneioElencos.innerHTML = INSCRICOES == null
-    ? '<option value="">Filtro indisponível</option>'
-    : opcoesTorneio
-  torneioElencos.disabled = INSCRICOES == null
+  torneioElencos.innerHTML = opcoesTorneio
+  torneioElencos.disabled = !EDICOES.length
   torneioElencos.addEventListener('change', atualizarTimesElencos)
   timeElencos.addEventListener('change', mostrarAtletas)
   atualizarTimesElencos()

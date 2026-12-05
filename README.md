@@ -28,9 +28,9 @@ if (!(Test-Path .env)) { Copy-Item .env.example .env }
 npm.cmd run preparar-web
 ```
 
-O comando usa as definições de `sql/ddl_futsal.sql` para criar as tabelas ausentes. Na primeira criação da conta `admin@ufes.br`, mostra a senha gerada no terminal. Guarde-a. Nas próximas execuções, a conta conserva a senha. É possível escolher outro e-mail passando-o após `--`. As senhas simuladas do DML original servem apenas à carga de exemplo. Pelo painel do administrador é possível definir senhas de acesso para esses usuários.
+O comando usa as definições de `sql/ddl_futsal.sql` para criar as tabelas ausentes. Na primeira criação da conta `admin@ufes.br`, mostra a senha gerada no terminal. Guarde-a. Nas próximas execuções, a conta conserva a senha. É possível escolher outro e-mail passando-o após `--`.
 
-Para demonstrar o campeonato com os dados do trabalho em um banco novo, execute `sql/dml_futsal.sql` uma única vez nas tabelas vazias de `futsal_db`. O arquivo usa IDs da carga original. Se já houver times ou partidas, faça essa demonstração em outra base preparada para a carga.
+Para demonstrar o campeonato em um banco novo, prepare a estrutura com `npm.cmd run preparar-web -- --somente-tabelas` e importe `sql/dml_futsal.sql` uma única vez nas tabelas vazias de `futsal_db`. A carga já cria as três contas de demonstração, por isso use `--somente-tabelas` antes da importação. O arquivo usa IDs da carga original. Se já houver dados, use outro banco para a demonstração.
 
 3. Inicie o servidor e abra [o site local](http://localhost:3000):
 
@@ -42,13 +42,13 @@ Mantenha o terminal aberto enquanto usa o site. Pressione **Ctrl+C** para encerr
 
 ### Contas de demonstração
 
-Para configurar as três contas de teste no banco indicado pelo `.env`, execute `npm.cmd run preparar-web -- --contas-teste`. Esse comando ativa essas três contas e define a senha `1234` para elas, inclusive se já existirem. O início normal do servidor preserva as alterações de senha e bloqueios feitos pelo administrador.
+As três contas abaixo já vêm na carga `sql/dml_futsal.sql`. Para configurá-las em um banco de simulação já existente, execute `npm.cmd run preparar-web -- --contas-teste`. Esse comando ativa as contas e aplica as senhas abaixo, inclusive se já existirem. O início normal do servidor preserva as alterações de senha e bloqueios feitos pelo administrador.
 
-| Perfil | E-mail |
-| --- | --- |
-| Administrador | admin@ufes.br |
-| Comissão organizadora | comissao@ufes.br |
-| Mesário | mesario@ufes.br |
+| Perfil | E-mail | Senha de demonstração |
+| --- | --- | --- |
+| Administrador | `admin@ufes.br` | `admin1234` |
+| Comissão organizadora | `comissao@ufes.br` | `comissao1234` |
+| Mesário | `mesario@ufes.br` | `mesario1234` |
 
 ### O que cada perfil pode fazer
 

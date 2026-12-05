@@ -227,6 +227,26 @@ const servidor = createServer(async (req, res) => {
       sair(req,res)
       return enviarJson(res,200,{mensagem:'Sessão encerrada.'})
     }
+    const elencos = /^\/api\/torneios\/(\d+)\/elencos$/.exec(pathname)
+    if (elencos && req.method === 'GET') {
+      const idEdicao = inteiro('Torneio', elencos[1])
+      const [inscricoes] = await banco.execute(`
+        SELECT ie.idTime, a.idAtleta, a.nome, a.numero_camisa, a.posicao
+        FROM edicao_torneio e
+        LEFT JOIN inscricao_equipe ie ON ie.idEdicao_torneio = e.idEdicao_torneio
+        LEFT JOIN inscricao_atleta ia ON ia.idEdicao_torneio = ie.idEdicao_torneio AND ia.idTime = ie.idTime
+        LEFT JOIN atleta a ON a.idAtleta = ia.idAtleta
+        WHERE e.idEdicao_torneio = ?
+        ORDER BY ie.idTime, a.numero_camisa, a.nome, a.idAtleta`, [idEdicao])
+      if (!inscricoes.length) throw new ErroNegocio('Torneio não encontrado.', 404)
+      const porTime = {}
+      for (const { idTime, ...atleta } of inscricoes) {
+        if (idTime === null) continue
+        const elenco = porTime[idTime] ??= []
+        if (atleta.idAtleta !== null) elenco.push(atleta)
+      }
+      return enviarJson(res, 200, porTime)
+    }
     const usuario = await identificar(banco,req)
     const painel = /^\/api\/painel\/(administrador|mesario|comissao|visitante)$/.exec(pathname)
     if (painel && req.method === 'GET') return enviarJson(res,200,await consultarPainel(banco,painel[1],usuario))

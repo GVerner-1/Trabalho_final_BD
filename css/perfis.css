@@ -23,12 +23,13 @@
 .gerenciar-elencos { margin: .25rem 0 .25rem auto; padding: .55rem 1rem; border-radius: 6px; background: var(--azul-topo); color: #fff; font: 600 1rem var(--corpo); text-decoration: none; }
 .gerenciar-elencos:hover { background: var(--azul-escuro); }
 #aba-elencos .lateral-topo label { min-width: 0; }
+#aba-elencos .medidor[hidden] { display: none; }
 .alternar { display: inline-flex; gap: 4px; padding: 4px; background: #fff; border: 1px solid var(--linha); border-radius: 10px; }
 .alternar button { padding: .5rem 1.6rem; border: 0; border-radius: 7px; background: transparent; color: var(--suave); font: 600 1rem var(--corpo); }
 .alternar button:hover { background: var(--azul-fraco); color: var(--azul); }
 .alternar button[aria-selected="true"], .alternar button[aria-pressed="true"] { background: var(--azul); color: #fff; }
 .alternar-relatorios { flex-wrap: wrap; margin-top: 1rem; }
-#jogos-mata-mata caption { caption-side: top; color: inherit; font-weight: 700; }
+.jogos-por-fase caption { caption-side: top; color: inherit; font-weight: 700; }
 .aba > :first-child { margin-top: 1.25rem; }
 .filtro { display: flex; align-items: end; gap: 1rem; margin-bottom: 1rem; }
 .filtro label { margin: 0; }

@@ -17,14 +17,15 @@ try {
   }
   if (process.argv.includes('--contas-teste')) {
     const contas = [
-      ['Administrador','admin@ufes.br','Administrador'],
-      ['Comissão organizadora','comissao@ufes.br','Comissao_Organizadora'],
-      ['Mesário','mesario@ufes.br','Mesario']
+      ['Administrador','admin','Administrador'],
+      ['Comissão organizadora','comissao','Comissao_Organizadora'],
+      ['Mesário','mesario','Mesario']
     ]
     await banco.beginTransaction()
     try {
-      for (const [nomeConta,email,perfil] of contas) {
-        const senha = await protegerSenha('1234')
+      for (const [nomeConta,login,perfil] of contas) {
+        const email = `${login}@ufes.br`
+        const senha = await protegerSenha(`${login}1234`)
         await banco.execute('INSERT INTO usuario (nome,email,senha,perfil,ativo) VALUES (?,?,?,?,1) ON DUPLICATE KEY UPDATE perfil=?, senha=?, ativo=1',[nomeConta,email,senha,perfil,perfil,senha])
       }
       await banco.commit()

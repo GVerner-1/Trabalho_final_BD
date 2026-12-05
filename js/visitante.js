@@ -1,15 +1,16 @@
 iniciar('visitante', (dados) => {
-  const { TIMES, EDICOES = [], CLASSIFICACAO = {}, timeDe, elenco, nomePosicao } = dados
+  const { TIMES, EDICOES = [], timeDe, elenco, nomePosicao } = dados
   const MAX_ATLETAS = 15
   const torneioElencos = $('#torneio-elencos')
   let atual = null
+  let elencosEdicao = {}
+  let consultaElencos = 0
+  let mensagemElencos = ''
+  const atletasDoTime = (id) => torneioElencos.value ? elencosEdicao[id] ?? [] : elenco(id)
 
   // ---------- times e elencos ----------
   function timesDoTorneio() {
-    const id = torneioElencos.value
-    if (!id) return TIMES
-    const inscritos = new Set((CLASSIFICACAO[id] ?? []).map((linha) => linha.idTime))
-    return TIMES.filter((time) => inscritos.has(time.id))
+    return torneioElencos.value ? TIMES.filter((time) => Object.hasOwn(elencosEdicao, time.id)) : TIMES
   }
 
   function listar() {
@@ -21,24 +22,27 @@ iniciar('visitante', (dados) => {
       <li><button type="button" class="item${t.id === atual ? ' ativo' : ''}" data-id="${t.id}">
         <span class="sigla">${esc(t.sigla)}</span>
         <span><strong>${esc(t.nome)}</strong><small>${esc(t.curso)}</small></span>
-        <span class="vagas">${elenco(t.id).length}/${MAX_ATLETAS}</span>
-      </button></li>`).join('') || '<li class="vazio">Nenhum time encontrado.</li>'
+        <span class="vagas">${atletasDoTime(t.id).length}${torneioElencos.value ? '' : `/${MAX_ATLETAS}`}</span>
+      </button></li>`).join('') || `<li class="vazio">${esc(mensagemElencos || 'Nenhum time encontrado.')}</li>`
   }
 
   function mostrarElenco() {
-    $('#sem-selecao').hidden = atual !== null
-    $('#elenco').hidden = atual === null
-    if (atual === null) return
+    const porEdicao = Boolean(torneioElencos.value)
+    const visivel = atual !== null && (!porEdicao || Object.hasOwn(elencosEdicao, atual))
+    $('#sem-selecao').hidden = visivel
+    $('#elenco').hidden = !visivel
+    if (!visivel) return
     const time = timeDe(atual)
-    const atletas = elenco(atual)
+    const atletas = atletasDoTime(atual)
     const cheio = atletas.length >= MAX_ATLETAS
     $('#sigla-time').textContent = time.sigla
     $('#nome-time').textContent = time.nome
     $('#curso-time').textContent = time.curso
-    $('#vagas-texto').textContent = cheio
-      ? `Elenco completo: ${atletas.length}/${MAX_ATLETAS} atletas`
-      : `${atletas.length}/${MAX_ATLETAS} vagas ocupadas`
+    $('#vagas-texto').textContent = porEdicao
+      ? `${atletas.length} ${atletas.length === 1 ? 'atleta inscrito' : 'atletas inscritos'} nesta edição`
+      : cheio ? `Elenco completo: ${atletas.length}/${MAX_ATLETAS} atletas` : `${atletas.length}/${MAX_ATLETAS} vagas ocupadas`
     $('#medidor').className = `medidor${cheio ? ' cheio' : ''}`
+    $('#medidor').hidden = porEdicao
     $('#medidor').innerHTML = Array.from({ length: MAX_ATLETAS }, (_, i) => `<i class="${i < atletas.length ? 'cheia' : ''}"></i>`).join('')
     tabela('#tb-elenco', [
       ['Camisa', (a) => a.numero_camisa, 'camisa'],
@@ -51,14 +55,34 @@ iniciar('visitante', (dados) => {
   $('#busca').addEventListener('input', listar)
   torneioElencos.innerHTML += EDICOES.map((e) => `<option value="${e.id}">${esc(`${e.nome_torneio} ${e.semestre_ano}`)}</option>`).join('')
   torneioElencos.disabled = !EDICOES.length
-  torneioElencos.addEventListener('change', () => {
+  async function atualizarElencos() {
+    const consulta = ++consultaElencos
+    const torneio = torneioElencos.value
+    elencosEdicao = {}
+    mensagemElencos = ''
+    if (torneio) {
+      mensagemElencos = 'Carregando elencos...'
+      listar()
+      mostrarElenco()
+      try {
+        const resultado = await api(`/api/torneios/${torneio}/elencos`)
+        if (consulta !== consultaElencos) return
+        elencosEdicao = resultado
+        mensagemElencos = ''
+      } catch (erro) {
+        if (consulta !== consultaElencos) return
+        mensagemElencos = 'Não foi possível carregar os elencos desta edição.'
+        avisar(erro.message, true)
+      }
+    }
     if (!timesDoTorneio().some((time) => time.id === atual)) {
       atual = null
       $('#busca-jogador').value = ''
     }
     listar()
     mostrarElenco()
-  })
+  }
+  torneioElencos.addEventListener('change', atualizarElencos)
   $('#lista-times').addEventListener('click', (evento) => {
     const botao = evento.target.closest('[data-id]')
     if (!botao) return
@@ -68,7 +92,7 @@ iniciar('visitante', (dados) => {
     mostrarElenco()
   })
 
-  listar()
+  atualizarElencos()
   abas()
   const categorias = [...document.querySelectorAll('.alternar-relatorios button')]
   for (const botao of categorias) {
