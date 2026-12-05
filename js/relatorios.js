@@ -1,5 +1,10 @@
 function mostrarRelatorios({ EDICOES, PARTIDAS, CLASSIFICACAO, ARTILHARIA, timeDe, siglaDe, atletaDe, encerrada, confronto }) {
   const RODADAS = { Oitavas: 'Oitavas de final', Quartas: 'Quartas de final', Semifinal: 'Semifinal', Final: 'Final' }
+  const colunasJogos = [
+    ['Data e hora', (p) => fmtDataHora(p.data_hora)],
+    ['Confronto', confronto, 'confronto'],
+    ['Quadra', (p) => p.quadra]
+  ]
 
   // ---------- partidas: chave da fase final ----------
   const vencedor = (p) => {
@@ -25,10 +30,7 @@ function mostrarRelatorios({ EDICOES, PARTIDAS, CLASSIFICACAO, ARTILHARIA, timeD
     </article>`
   }
 
-  function renderChave(partidas) {
-    const rodadas = Object.keys(RODADAS)
-      .map((fase) => [fase, partidas.filter((p) => p.fase === fase)])
-      .filter(([, jogos]) => jogos.length)
+  function renderChave(rodadas) {
     const pares = (lista) => Array.from({ length: Math.ceil(lista.length / 2) }, (_, i) => lista.slice(i * 2, i * 2 + 2))
     $('#chave').innerHTML = rodadas.map(([fase, jogos], r) => {
       const celulas = jogos.map((p) => `<div class="celula">${cartaoJogo(p)}</div>`)
@@ -37,6 +39,18 @@ function mostrarRelatorios({ EDICOES, PARTIDAS, CLASSIFICACAO, ARTILHARIA, timeD
         : pares(celulas).map((par) => `<div class="par">${par.join('')}</div>`).join('')
       return `<div class="rodada"><h4>${RODADAS[fase]}</h4><div class="rodada-corpo">${corpo}</div></div>`
     }).join('') || '<p class="suave">A fase final ainda não tem jogos definidos.</p>'
+  }
+
+  function renderJogosMataMata(rodadas) {
+    const destino = $('#jogos-mata-mata')
+    destino.innerHTML = '<table></table>'.repeat(rodadas.length || 1)
+    const tabelas = destino.querySelectorAll('table')
+    if (!rodadas.length) tabela(tabelas[0], colunasJogos, [], { leitura: true })
+    rodadas.forEach(([fase, jogos], indice) => {
+      const tabelaFase = tabelas[indice]
+      tabela(tabelaFase, colunasJogos, jogos, { leitura: true })
+      tabelaFase.createCaption().textContent = RODADAS[fase]
+    })
   }
 
   // ---------- partidas: classificação e artilharia ----------
@@ -76,24 +90,22 @@ function mostrarRelatorios({ EDICOES, PARTIDAS, CLASSIFICACAO, ARTILHARIA, timeD
   function renderTorneio() {
     const id = Number($('#sel-torneio').value)
     const e = EDICOES.find((x) => x.id === id)
+    const partidas = PARTIDAS.filter((p) => p.idEdicao_torneio === id)
+    const rodadas = Object.keys(RODADAS)
+      .map((fase) => [fase, partidas.filter((p) => p.fase === fase)])
+      .filter(([, jogos]) => jogos.length)
+    renderChave(rodadas)
+    renderJogosMataMata(rodadas)
+    renderClassificacao(id)
+    renderArtilharia(id)
+    tabela('#tb-grupos', colunasJogos, partidas.filter((p) => p.fase === 'Grupos'), { leitura: true })
     if (!e) {
       $('#torneio-info').textContent = 'Nenhum torneio cadastrado.'
-      renderChave([]); renderClassificacao(id); renderArtilharia(id)
-      tabela('#tb-grupos',[['Confronto', confronto]],[],{leitura:true})
       return
     }
-    const partidas = PARTIDAS.filter((p) => p.idEdicao_torneio === id)
     $('#torneio-info').innerHTML = `<span class="sigla-grande">${esc(e.semestre_ano)}</span>
       <h2>${esc(e.nome_torneio)}</h2>
       <p>${fmtData(e.data_inicio)} a ${fmtData(e.data_fim)}, partidas de ${e.duracao_partida} minutos, cronômetro ${e.tipo_cronometro === 'Continuo' ? 'contínuo' : 'com paralisação'}</p>`
-    renderChave(partidas)
-    renderClassificacao(id)
-    renderArtilharia(id)
-    tabela('#tb-grupos', [
-      ['Data e hora', (p) => fmtDataHora(p.data_hora)],
-      ['Confronto', confronto, 'confronto'],
-      ['Quadra', (p) => p.quadra]
-    ], partidas.filter((p) => p.fase === 'Grupos'), { leitura: true })
   }
 
   $('#sel-torneio').innerHTML = EDICOES.map((e) => `<option value="${e.id}">${esc(`${e.nome_torneio} ${e.semestre_ano}`)}</option>`).join('')

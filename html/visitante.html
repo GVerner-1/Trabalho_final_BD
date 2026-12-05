@@ -21,7 +21,7 @@
   </header>
 
   <main class="pagina">
-    <nav class="abas" role="tablist" aria-label="Consultas do visitante">
+    <nav class="abas abas-visitante" role="tablist" aria-label="Consultas do visitante">
       <button type="button" role="tab" data-aba="elencos">Elencos</button>
       <button type="button" role="tab" data-aba="relatorios">Classificação e artilharia</button>
     </nav>
@@ -62,18 +62,31 @@
       <div class="filtro"><label>Torneio <select id="sel-torneio"></select></label></div>
       <div class="quadra"><div class="quadra-texto" id="torneio-info"></div></div>
 
-      <div class="painel">
-        <div class="painel-topo"><h3>Fase final</h3></div>
-        <div class="chave" id="chave"></div>
+      <div class="alternar alternar-relatorios" role="group" aria-label="Categorias do torneio">
+        <button type="button" aria-controls="relatorio-grupos" aria-pressed="true">Fase de grupos</button>
+        <button type="button" aria-controls="relatorio-mata-mata" aria-pressed="false">Mata-mata</button>
+        <button type="button" aria-controls="relatorio-artilharia" aria-pressed="false">Artilharia</button>
       </div>
-      <div id="classificacao"></div>
-      <div class="painel">
+      <div id="relatorio-grupos">
+        <div id="classificacao"></div>
+        <div class="painel">
+          <div class="painel-topo"><h3>Jogos da fase de grupos</h3></div>
+          <table id="tb-grupos"></table>
+        </div>
+      </div>
+      <div id="relatorio-mata-mata" hidden>
+        <div class="painel">
+          <div class="painel-topo"><h3>Chave do mata-mata</h3></div>
+          <div class="chave" id="chave"></div>
+        </div>
+        <div class="painel">
+          <div class="painel-topo"><h3>Jogos do mata-mata</h3></div>
+          <div id="jogos-mata-mata"></div>
+        </div>
+      </div>
+      <div id="relatorio-artilharia" class="painel" hidden>
         <div class="painel-topo"><h3>Artilharia</h3></div>
         <table id="tb-artilharia"></table>
-      </div>
-      <div class="painel">
-        <div class="painel-topo"><h3>Jogos da fase de grupos</h3></div>
-        <table id="tb-grupos"></table>
       </div>
     </section>
   </main>

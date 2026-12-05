@@ -21,33 +21,13 @@
   </header>
 
   <main class="pagina">
-    <p><a href="index.html">Abrir cadastro de elencos</a></p>
     <nav class="abas" role="tablist" id="menu" aria-label="Módulos"></nav>
     <div id="secoes"></div>
-    <section id="aba-relatorios" class="aba" role="tabpanel" hidden>
-      <div class="filtro"><label>Torneio <select id="sel-torneio"></select></label></div>
-      <div class="quadra"><div class="quadra-texto" id="torneio-info"></div></div>
-
-      <div class="painel">
-        <div class="painel-topo"><h3>Fase final</h3></div>
-        <div class="chave" id="chave"></div>
-      </div>
-      <div id="classificacao"></div>
-      <div class="painel">
-        <div class="painel-topo"><h3>Artilharia</h3></div>
-        <table id="tb-artilharia"></table>
-      </div>
-      <div class="painel">
-        <div class="painel-topo"><h3>Jogos da fase de grupos</h3></div>
-        <table id="tb-grupos"></table>
-      </div>
-    </section>
   </main>
 
   <dialog id="dlg"><form></form></dialog>
   <footer class="rodape">COM10129 Banco de Dados, UFES/CCENS</footer>
   <div id="aviso" class="aviso" role="status"></div>
-  <script src="/js/relatorios.js"></script>
   <script src="/js/comum.js"></script>
   <script src="/js/administrador.js"></script>
 </body>

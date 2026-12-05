@@ -4,7 +4,7 @@ const $ = (seletor, raiz = document) => raiz.querySelector(seletor)
 const esc = (valor) => String(valor).replace(/[&<>"']/g, (c) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
 ))
-const chip = (texto, tipo = '') => ({ html: `<span class="chip ${tipo}">${esc(texto)}</span>` })
+const chip = (texto, tipo = '') => ({ texto, html: `<span class="chip ${tipo}">${esc(texto)}</span>` })
 const fmtData = (iso) => iso.split('-').reverse().join('/')
 const fmtDataHora = (iso) => new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })
 
@@ -40,16 +40,21 @@ function caminho(recurso, linha) {
   return '/api/' + recurso + '/' + ids.join('/')
 }
 
+function recarregarAposAlteracao() {
+  document.dispatchEvent(new Event('alteracao-concluida'))
+  location.reload()
+}
+
 async function gravar(recurso, linha, dados) {
   await api(caminho(recurso,linha), linha ? 'PUT' : 'POST', dados)
-  location.reload()
+  recarregarAposAlteracao()
 }
 
 async function excluir(descricao, recurso, linha) {
   if (!confirm('Excluir ' + descricao + '?')) return
   try {
     await api(caminho(recurso,linha),'DELETE')
-    location.reload()
+    recarregarAposAlteracao()
   } catch (erro) { avisar(erro.message,true) }
 }
 

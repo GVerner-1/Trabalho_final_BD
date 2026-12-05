@@ -17,6 +17,96 @@ const opcoes = {
   status_suspensao:['Nao_aplicavel','Pendente','Cumprida']
 }
 const camposPlacar = ['gols_time1','gols_time2','penaltis_time1','penaltis_time2']
+const camposAgenda = ['idEdicao_torneio', 'idTime1', 'idTime2', 'data_hora', 'quadra']
+const chaveAgenda = "SHA2(CONCAT(DATABASE(), ':copa-ufes:agenda'), 256)"
+
+function horarioNormalizado(horario) {
+  const texto = String(horario ?? '').replace(' ', 'T')
+  return texto.length === 16 ? texto + ':00' : texto
+}
+
+function prepararHorario(partida, duracao) {
+  const horario = horarioNormalizado(partida.data_hora)
+  const inicio = Date.parse(`${horario}Z`)
+  if (!Number.isFinite(inicio) || new Date(inicio).toISOString().slice(0, 19) !== horario) {
+    throw new ErroNegocio('Informe uma data e hora válidas para a partida.')
+  }
+  return { ...partida, inicio, fim: inicio + Number(duracao) * 60_000 }
+}
+
+async function consultarAgenda(conexao) {
+  const [partidas] = await conexao.query(`
+    SELECT p.idPartida, p.idEdicao_torneio, p.idTime1, p.idTime2, p.data_hora, p.quadra, e.duracao_partida
+    FROM partida p JOIN edicao_torneio e USING (idEdicao_torneio)
+    ORDER BY p.data_hora, p.idPartida`)
+  const [escalas] = await conexao.query('SELECT idPartida, idArbitro FROM partida_arbitro')
+  const arbitros = new Map()
+  for (const escala of escalas) {
+    if (!arbitros.has(escala.idPartida)) arbitros.set(escala.idPartida, new Set())
+    arbitros.get(escala.idPartida).add(escala.idArbitro)
+  }
+  return partidas.map((partida) => ({
+    ...prepararHorario(partida, partida.duracao_partida),
+    arbitros: arbitros.get(partida.idPartida) ?? new Set()
+  }))
+}
+
+const sobrepoe = (a, b) => a.inicio < b.fim && b.inicio < a.fim
+const normalizarQuadra = (quadra) => quadra.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ')
+
+function motivoConflito(a, b) {
+  if (normalizarQuadra(a.quadra) === normalizarQuadra(b.quadra)) return 'A quadra já está reservada'
+  if ([a.idTime1, a.idTime2].some((id) => id === b.idTime1 || id === b.idTime2)) return 'Uma das equipes já tem jogo nesse horário'
+  if ([...a.arbitros].some((id) => b.arbitros.has(id))) return 'Um árbitro já está escalado nesse horário'
+  return ''
+}
+
+function informarConflito(motivo, partida) {
+  const [data, hora] = horarioNormalizado(partida.data_hora).split('T')
+  throw new ErroNegocio(`${motivo}. Conflito com a partida #${partida.idPartida}, em ${data.split('-').reverse().join('/')} às ${hora.slice(0, 5)}, na quadra ${partida.quadra}.`, 409)
+}
+
+async function validarHorarioPartida(conexao, registro) {
+  if (!registro.idTime1 || !registro.idTime2 || !registro.quadra) throw new ErroNegocio('Informe as duas equipes e a quadra da partida.')
+  const [[edicao]] = await conexao.execute('SELECT duracao_partida FROM edicao_torneio WHERE idEdicao_torneio = ?', [registro.idEdicao_torneio ?? null])
+  if (!edicao) throw new ErroNegocio('Escolha um torneio válido.')
+  const partida = prepararHorario(registro, edicao.duracao_partida)
+  const agenda = await consultarAgenda(conexao)
+  partida.idTime1 = Number(partida.idTime1)
+  partida.idTime2 = Number(partida.idTime2)
+  partida.arbitros = agenda.find((p) => p.idPartida === partida.idPartida)?.arbitros ?? new Set()
+  for (const outra of agenda) {
+    if (outra.idPartida === partida.idPartida || !sobrepoe(partida, outra)) continue
+    const motivo = motivoConflito(partida, outra)
+    if (motivo) informarConflito(motivo, outra)
+  }
+}
+
+async function validarHorarioArbitro(conexao, registro) {
+  const agenda = await consultarAgenda(conexao)
+  const partida = agenda.find((p) => p.idPartida === Number(registro.idPartida))
+  if (!partida) throw new ErroNegocio('Escolha uma partida válida.')
+  const conflito = agenda.find((outra) => outra.idPartida !== partida.idPartida
+    && outra.arbitros.has(Number(registro.idArbitro)) && sobrepoe(partida, outra))
+  if (conflito) informarConflito('Este árbitro já está escalado nesse horário', conflito)
+}
+
+async function validarAumentoDeDuracao(conexao, idEdicao, duracao) {
+  const agenda = await consultarAgenda(conexao)
+  for (const partida of agenda) {
+    if (partida.idEdicao_torneio !== idEdicao) continue
+    const partidaAjustada = { ...partida, fim: partida.inicio + duracao * 60_000 }
+    for (const outra of agenda) {
+      if (outra.idPartida === partida.idPartida || sobrepoe(partida, outra)) continue
+      const outraAjustada = outra.idEdicao_torneio === idEdicao
+        ? { ...outra, fim: outra.inicio + duracao * 60_000 }
+        : outra
+      if (!sobrepoe(partidaAjustada, outraAjustada)) continue
+      const motivo = motivoConflito(partidaAjustada, outraAjustada)
+      if (motivo) informarConflito(`A nova duração cria um conflito: ${motivo.toLowerCase()}`, outra)
+    }
+  }
+}
 
 function conferir(dados) {
   for (const [campo, valor] of Object.entries(dados)) {
@@ -52,9 +142,21 @@ export async function alterarCadastro(banco, recurso, metodo, ids, corpo, usuari
   const novo = metodo === 'POST'
   if (ids.length !== (novo ? 0 : chaves.length)) throw new ErroNegocio('Identificador inválido.',404)
   const onde = chaves.map(c => c + ' = ?').join(' AND ')
+  const alteraHorario = recurso === 'partidas' && (novo || camposAgenda.some((campo) => Object.hasOwn(corpo, campo)))
+  const alteraDuracao = recurso === 'torneios' && !novo && Object.hasOwn(corpo, 'duracao_partida')
+  const alteraAgenda = metodo !== 'DELETE' && (alteraHorario || alteraDuracao || recurso === 'escalas')
   const conexao = await banco.getConnection()
+  let agendaBloqueada = false
+  let transacaoAberta = false
   try {
+    // Quadras, equipes e árbitros podem ser compartilhados por edições diferentes.
+    if (alteraAgenda) {
+      const [[{ bloqueada }]] = await conexao.query(`SELECT GET_LOCK(${chaveAgenda}, 5) AS bloqueada`)
+      if (bloqueada !== 1) throw new ErroNegocio('A agenda está sendo atualizada. Tente novamente.', 409)
+      agendaBloqueada = true
+    }
     await conexao.beginTransaction()
+    transacaoAberta = true
     let anterior = {}
     if (!novo) {
       const [linhas] = await conexao.execute('SELECT * FROM ' + tabela + ' WHERE ' + onde + ' FOR UPDATE',ids)
@@ -91,6 +193,18 @@ export async function alterarCadastro(banco, recurso, metodo, ids, corpo, usuari
       }
       const registro = {...anterior,...dados}
       conferir(registro)
+      const horarioMudou = alteraHorario && (novo || camposAgenda.some((campo) => (
+        campo === 'data_hora'
+          ? horarioNormalizado(registro[campo]) !== horarioNormalizado(anterior[campo])
+          : String(registro[campo]) !== String(anterior[campo])
+      )))
+      if (horarioMudou) await validarHorarioPartida(conexao, registro)
+      if (alteraDuracao && Number(registro.duracao_partida) > Number(anterior.duracao_partida)) {
+        await validarAumentoDeDuracao(conexao, anterior.idEdicao_torneio, Number(registro.duracao_partida))
+      }
+      if (recurso === 'escalas' && (novo || chaves.some((campo) => String(registro[campo]) !== String(anterior[campo])))) {
+        await validarHorarioArbitro(conexao, registro)
+      }
       if (recurso === 'sumula') {
         const [vinculo] = await conexao.execute('SELECT a.idAtleta FROM atleta a JOIN partida p ON a.idTime IN (p.idTime1,p.idTime2) WHERE a.idAtleta=? AND p.idPartida=? FOR UPDATE',[registro.idAtleta ?? null, registro.idPartida ?? null])
         if (!vinculo.length && (novo || Number(registro.idAtleta) !== anterior.idAtleta || Number(registro.idPartida) !== anterior.idPartida)) throw new ErroNegocio('Escolha um atleta de uma das equipes da partida.')
@@ -109,9 +223,16 @@ export async function alterarCadastro(banco, recurso, metodo, ids, corpo, usuari
     await conexao.commit()
     return { mensagem: metodo === 'DELETE' ? 'Registro excluído.' : 'Registro salvo.' }
   } catch (erro) {
-    await conexao.rollback()
+    if (transacaoAberta) await conexao.rollback()
     throw erro
   } finally {
+    if (agendaBloqueada) {
+      try {
+        await conexao.query(`SELECT RELEASE_LOCK(${chaveAgenda})`)
+      } catch {
+        conexao.destroy()
+      }
+    }
     conexao.release()
   }
 }

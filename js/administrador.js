@@ -1,6 +1,5 @@
 iniciar('administrador', dados => {
   const { TIMES, ATLETAS, EDICOES, PARTIDAS, EVENTOS, ARBITROS, USUARIOS, INSCRICOES, ESCALAS, email, timeDe, siglaDe, confronto } = dados
-  mostrarRelatorios(dados)
 
   const PERFIS = [['Administrador', 'Administrador'], ['Comissao_Organizadora', 'Comissão organizadora'], ['Mesario', 'Mesário']]
   // ---------- opções e rótulos ----------
@@ -204,14 +203,38 @@ iniciar('administrador', dados => {
     excluir(e.rotulo(linha),chave,linha)
   }
 
-  function montar(chave, e) {
-    $('#menu').insertAdjacentHTML('beforeend', `<button type="button" role="tab" data-aba="${chave}">${e.titulo}</button>`)
-    $('#secoes').insertAdjacentHTML('beforeend', `
-      <section id="aba-${chave}" class="aba" role="tabpanel" hidden>
-        <div class="painel">
+  const normalizarBusca = (texto) => String(texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+  const chaveFiltros = `copa-ufes:administrador:${email}:apos-alteracao`
+  const camposFiltro = []
+  let filtrosAnteriores = {}
+  try {
+    const estado = sessionStorage.getItem(chaveFiltros)
+    sessionStorage.removeItem(chaveFiltros)
+    filtrosAnteriores = JSON.parse(estado) ?? {}
+  } catch { /* Os filtros começam vazios se o armazenamento estiver indisponível. */ }
+
+  document.addEventListener('alteracao-concluida', () => {
+    const estado = Object.fromEntries(camposFiltro.map((campo) => [campo.id, campo.value]))
+    try {
+      sessionStorage.setItem(chaveFiltros, JSON.stringify(estado))
+    } catch { /* O recarregamento continua mesmo sem o armazenamento. */ }
+  })
+
+  function configurarFiltro(campo, evento, atualizar) {
+    campo.value = filtrosAnteriores[campo.id] ?? ''
+    if (campo.selectedIndex === -1) campo.value = ''
+    camposFiltro.push(campo)
+    campo.addEventListener(evento, atualizar)
+  }
+
+  function montarPainel(chave, e, destino) {
+    destino.insertAdjacentHTML('beforeend', `
+        <div class="painel" id="painel-${chave}">
           <div class="painel-topo">
             <h3>${e.titulo}</h3>
             <div class="barra">
+              <label class="busca-tabela">Pesquisar <input type="search" id="busca-${chave}" autocomplete="off" aria-controls="tb-${chave}"></label>
               <button type="button" class="principal" id="${chave}-novo">Cadastrar ${e.singular}</button>
               ${(e.extras ?? []).map(([id, rotulo]) => `<button type="button" id="${chave}-${id}" disabled>${rotulo}</button>`).join('')}
               <button type="button" id="${chave}-editar" disabled>Editar</button>
@@ -219,18 +242,93 @@ iniciar('administrador', dados => {
             </div>
           </div>
           <table id="tb-${chave}"></table>
-        </div>
-      </section>`)
-    tabela(`#tb-${chave}`, e.colunas, e.linhas)
+        </div>`)
+    const busca = $(`#busca-${chave}`)
+    let linhasFiltradas = e.linhas
+    function renderizar() {
+      const termo = normalizarBusca(busca.value.trim())
+      const linhas = termo ? linhasFiltradas.filter((linha) => {
+        const textos = e.colunas.map(([, valor]) => {
+          const celula = valor(linha)
+          return celula?.texto ?? celula
+        })
+        return normalizarBusca(textos.join(' ')).includes(termo)
+      }) : linhasFiltradas
+      tabela(`#tb-${chave}`, e.colunas, linhas)
+    }
+    configurarFiltro(busca, 'input', renderizar)
+    renderizar()
     $(`#${chave}-novo`).addEventListener('click', () => formulario(`Cadastrar ${e.singular}`, e.camposNovo ?? e.campos, {}, d => gravar(chave,null,d), e.validar?.()))
     ligarBotoes(`#tb-${chave}`, [
       ...(e.extras ?? []).map(([id, , acao]) => [`#${chave}-${id}`, acao]),
       [`#${chave}-editar`, (linha) => formulario(`Editar ${e.singular}`, e.campos, linha, d => gravar(chave,linha,d), e.validar?.(linha))],
       [`#${chave}-excluir`, (linha) => remover(chave,e, linha)]
     ])
+    return (linhas) => {
+      linhasFiltradas = linhas
+      renderizar()
+    }
   }
 
-  for (const [chave, e] of Object.entries(ENTIDADES)) montar(chave, e)
+  const { escalas, ...modulos } = ENTIDADES
+  const atualizarTabelas = {}
+  const opcoesFiltro = (opcoes, rotulo) => `<option value="">${rotulo}</option>`
+    + opcoes.map(([valor, nome]) => `<option value="${esc(valor)}">${esc(nome)}</option>`).join('')
+  for (const [chave, e] of Object.entries(modulos)) {
+    $('#menu').insertAdjacentHTML('beforeend', `<button type="button" role="tab" data-aba="${chave}">${e.titulo}</button>`)
+    $('#secoes').insertAdjacentHTML('beforeend', `<section id="aba-${chave}" class="aba" role="tabpanel" hidden></section>`)
+    const secao = $(`#aba-${chave}`)
+    if (chave === 'partidas') {
+      secao.innerHTML = `<div class="filtro">
+        <div class="alternar" role="group" aria-label="Consultas de partidas">
+          <button type="button" id="ver-partidas" aria-controls="painel-partidas">Partidas</button>
+          <button type="button" id="ver-arbitragem" aria-controls="painel-escalas">Arbitragem</button>
+        </div>
+      </div>
+      <div class="filtro filtro-partidas-admin">
+        <label>Torneio <select id="filtro-torneio" autocomplete="off">${opcoesFiltro(opcoes.torneios, 'Todos os torneios')}</select></label>
+        <label>Fase <select id="filtro-fase" autocomplete="off">${opcoesFiltro(FASES, 'Todas as fases')}</select></label>
+      </div>`
+    }
+    atualizarTabelas[chave] = montarPainel(chave, e, secao)
+  }
+
+  atualizarTabelas.escalas = montarPainel('escalas', escalas, $('#aba-partidas'))
+
+  function filtrarPartidasEArbitragem() {
+    const torneio = $('#filtro-torneio').value
+    const fase = $('#filtro-fase').value
+    const partidas = PARTIDAS.filter((p) => (!torneio || String(p.idEdicao_torneio) === torneio)
+      && (!fase || p.fase === fase))
+    const ids = new Set(partidas.map((p) => p.id))
+    atualizarTabelas.partidas(partidas)
+    atualizarTabelas.escalas(ESCALAS.filter((s) => ids.has(s.idPartida)))
+  }
+  configurarFiltro($('#filtro-torneio'), 'change', filtrarPartidasEArbitragem)
+  configurarFiltro($('#filtro-fase'), 'change', filtrarPartidasEArbitragem)
+  filtrarPartidasEArbitragem()
+
+  function mostrarArbitragem(ativa) {
+    $('#painel-partidas').hidden = ativa
+    $('#painel-escalas').hidden = !ativa
+    $('#ver-partidas').setAttribute('aria-pressed', String(!ativa))
+    $('#ver-arbitragem').setAttribute('aria-pressed', String(ativa))
+  }
+  function selecionarArbitragem(ativa) {
+    const url = new URL(location.href)
+    if (ativa) url.searchParams.set('arbitragem', '1')
+    else url.searchParams.delete('arbitragem')
+    history.replaceState(null, '', url)
+    mostrarArbitragem(ativa)
+  }
+  $('#ver-partidas').addEventListener('click', () => selecionarArbitragem(false))
+  $('#ver-arbitragem').addEventListener('click', () => selecionarArbitragem(true))
+  if (location.hash === '#escalas') {
+    history.replaceState(null, '', '#partidas')
+    selecionarArbitragem(true)
+  } else {
+    mostrarArbitragem(new URL(location.href).searchParams.get('arbitragem') === '1')
+  }
 
   // O botão de bloqueio vira "Ativar conta" quando a conta selecionada está bloqueada.
   const tabelaUsuarios = $('#tb-usuarios')
@@ -240,6 +338,5 @@ iniciar('administrador', dados => {
     $('#usuarios-alternar').textContent = tabelaUsuarios.selecionada?.ativo === 0 ? 'Ativar conta' : 'Bloquear conta'
   }
 
-  $('#menu').insertAdjacentHTML('beforeend','<button type="button" role="tab" data-aba="relatorios">Classificação e artilharia</button>')
   abas()
 })

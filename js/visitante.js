@@ -70,6 +70,16 @@ iniciar('visitante', (dados) => {
 
   listar()
   abas()
+  const categorias = [...document.querySelectorAll('.alternar-relatorios button')]
+  for (const botao of categorias) {
+    botao.addEventListener('click', () => {
+      for (const categoria of categorias) {
+        const ativa = categoria === botao
+        categoria.setAttribute('aria-pressed', String(ativa))
+        document.getElementById(categoria.getAttribute('aria-controls')).hidden = !ativa
+      }
+    })
+  }
   if (dados.EDICOES) mostrarRelatorios(dados)
   else {
     $('#sel-torneio').disabled = true

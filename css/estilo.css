@@ -50,7 +50,7 @@ button.perigo:hover:not(:disabled) { background: var(--vermelho); border-color: 
 #lista-times .vazio { padding: 1.25rem 1.1rem; color: var(--suave); }
 .item { display: grid; grid-template-columns: 3.1rem 1fr auto; gap: .8rem; align-items: center; width: 100%; padding: .7rem 1.1rem; border: 0; border-radius: 0; background: transparent; text-align: left; font-weight: 400; }
 .item:hover:not(:disabled) { background: var(--azul-fraco); }
-.item.ativo, .item.ativo:hover:not(:disabled) { background: var(--azul-claro); box-shadow: inset 4px 0 0 var(--laranja); }
+.item.ativo, .item.ativo:hover:not(:disabled) { background: var(--azul-claro); box-shadow: inset 4px 0 0 var(--azul-topo); }
 .item .sigla { padding: .3rem 0; border-radius: 5px; background: var(--azul); color: #fff; text-align: center; font: 700 1.05rem var(--titulo); }
 .item strong { display: block; font-weight: 600; line-height: 1.25; }
 .item small { display: block; color: var(--suave); font-size: .88rem; }
