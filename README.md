@@ -9,7 +9,7 @@ A Copa UFES é um sistema de gestão de campeonatos universitários de futsal. O
 | [src/](src/) | Servidor Node.js, API, acesso ao MySQL e menu de terminal. |
 | [public/](public/) | Páginas HTML, folhas de estilo e scripts executados pelo navegador. |
 | [sql/](sql/) | Scripts de criação, carga e consulta do banco do trabalho. |
-| [docs/](docs/) | PDF dos requisitos e da matriz de rastreabilidade. |
+| [docs/](docs/) | Relatório com as evidências dos testes de integração. |
 | [modelo/](modelo/) | Modelo do MySQL Workbench e imagem do diagrama. |
 
 ## Como rodar o site pelo VS Code
