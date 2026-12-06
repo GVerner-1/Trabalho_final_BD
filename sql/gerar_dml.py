@@ -283,7 +283,7 @@ for p_id in range(1, QTD_PARTIDAS + 1):
         f"'{quadra}', '{fase}', {g1}, {g2}, {pen1}, {pen2})"
     )
 
-    #Eventos da partida
+#Eventos da partida
     eventos_partida = []
     duracao = ed_dados["duracao"]
 

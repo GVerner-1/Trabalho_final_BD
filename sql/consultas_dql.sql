@@ -1,8 +1,4 @@
--- Selecione no cliente MySQL o esquema que deseja auditar.
-
--- ============================================================================
 -- 1. EVIDÊNCIA DE CARGA (CONTAGEM DE REGISTROS NAS 10 TABELAS)
--- ============================================================================
 SELECT 'edicao_torneio' AS tabela, COUNT(*) AS total_registros FROM edicao_torneio
 UNION ALL
 SELECT 'time', COUNT(*) FROM time
@@ -23,17 +19,13 @@ SELECT 'partida_arbitro', COUNT(*) FROM partida_arbitro
 UNION ALL
 SELECT 'sumula_evento', COUNT(*) FROM sumula_evento;
 
--- ============================================================================
 -- 2. AUTENTICAÇÃO E CONTROLE DE ACESSO (MÓDULO USUARIO)
--- ============================================================================
 SELECT idUsuario, nome, email, perfil, ativo
 FROM usuario
 WHERE email = 'admin@ufes.br'
   AND ativo = 1;
 
--- ============================================================================
 -- 3. TABELA DE CLASSIFICAÇÃO POR EDIÇÃO E GRUPO (FASE DE GRUPOS)
--- ============================================================================
 SELECT
     ie.idEdicao_torneio,
     ie.grupo,
@@ -82,10 +74,7 @@ WHERE ie.idEdicao_torneio = 1
 GROUP BY ie.idEdicao_torneio, ie.grupo, t.idTime, t.sigla, t.nome
 ORDER BY ie.grupo ASC, pontos DESC, vitorias DESC, saldo_gols DESC, gols_pro DESC;
 
--- ============================================================================
 -- 4. RANKING DE ARTILHARIA POR EDIÇÃO
--- ============================================================================
--- A equipe exibida é a do cadastro atual do atleta, não uma atribuição histórica.
 SELECT
     p.idEdicao_torneio,
     a.idAtleta,
@@ -103,9 +92,7 @@ WHERE se.tipo_evento = 'Gol'
 GROUP BY p.idEdicao_torneio, a.idAtleta, a.nome, a.numero_camisa, t.sigla, t.nome
 ORDER BY total_gols DESC, a.nome ASC;
 
--- ============================================================================
 -- 5. SÚMULA DETALHADA DE UMA PARTIDA (EVENTOS + ARBITRAGEM)
--- ============================================================================
 SELECT
     se.idSumula_evento,
     se.periodo,
@@ -132,9 +119,7 @@ FROM partida_arbitro pa
 INNER JOIN arbitro ar ON ar.idArbitro = pa.idArbitro
 WHERE pa.idPartida = 1;
 
--- ============================================================================
 -- 6. CONTROLE DISCIPLINAR (ATLETAS COM SUSPENSÃO PENDENTE)
--- ============================================================================
 SELECT
     p.idEdicao_torneio,
     t.sigla AS equipe,
@@ -187,7 +172,6 @@ WHERE NOT EXISTS (
 ORDER BY p.idPartida, s.idSumula_evento;
 
 -- 11. PLACAR E GOLS DA SÚMULA, INCLUINDO PRORROGAÇÃO E EXCLUINDO A DISPUTA DE PÊNALTIS
--- Só atribui um gol ao Time 1 ou 2 quando existe inscrição histórica em exatamente um dos lados.
 WITH gols AS (
     SELECT p.idPartida, COUNT(*) AS total,
            SUM(i1.idAtleta IS NOT NULL AND i2.idAtleta IS NULL) AS time1,
