@@ -1,3 +1,11 @@
 node_modules/
 .env
 .env.test
+.idea/
+.vscode/
+*.mwb.bak
+/.env.test.example
+/tests/
+/sql/ddl_teste.sql
+/upload/
+/Trabalho_final_BD/

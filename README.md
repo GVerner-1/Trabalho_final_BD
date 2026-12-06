@@ -6,12 +6,11 @@ A Copa UFES é um sistema de gestão de campeonatos universitários de futsal. O
 
 | Pasta | Conteúdo |
 | --- | --- |
-| [js/](js/) | Todo o JavaScript do projeto, incluindo servidor, menu do terminal e comportamento de cada página no navegador. |
+| [src/](src/) | Servidor Node.js, API, acesso ao MySQL e menu de terminal. |
+| [public/](public/) | Páginas HTML, folhas de estilo e scripts executados pelo navegador. |
 | [sql/](sql/) | Scripts de criação, carga e consulta do banco do trabalho. |
-| [html/](html/) | Páginas de login, visitante, elencos e dos três perfis. |
-| [css/](css/) | Estilos do site e dos painéis de perfil. |
 | [docs/](docs/) | PDF dos requisitos e da matriz de rastreabilidade. |
-| [modelo/](modelo/) | Modelo do MySQL Workbench, cópia de segurança e imagem do diagrama. |
+| [modelo/](modelo/) | Modelo do MySQL Workbench e imagem do diagrama. |
 
 ## Como rodar o site pelo VS Code
 
@@ -114,21 +113,21 @@ As opções **2** e **3** permitem listar os times e editar nome, sigla e curso.
 
 ## O que cada parte faz
 
-### `js/menu.js` — conexão e escolha da operação
+### `src/menu.js` — conexão e escolha da operação
 
 - `mysql.createConnection` abre a conexão usando a configuração do `.env`. A mesma conexão atende às escolhas feitas durante a sessão.
 - O objeto `acoes` associa cada número do menu a uma função. As opções de edição passam `true` para abrir o cadastro existente.
 - O laço `while` lê as escolhas até o usuário digitar **0**. Se uma operação falhar, o menu mostra o motivo. Por exemplo, o MySQL impede a exclusão de um atleta citado em uma súmula.
 - O bloco `finally` encerra a conexão. Ao terminar, o programa também fecha a entrada do terminal.
 
-### `js/entrada.js` — leitura e validação
+### `src/entrada.js` — leitura e validação
 
 - `ler` apresenta a pergunta, espera uma linha e remove os espaços das pontas. Durante a edição, uma resposta vazia conserva o valor atual.
 - `texto` exige um valor preenchido e confere o limite de caracteres. A matrícula passa por essa função como texto.
 - `inteiro` aceita dígitos e verifica os limites do campo. Os IDs começam em 1. A camisa vai de 1 a 99.
 - `fecharEntrada` libera o terminal ao sair.
 
-### `js/times.js` — cadastro de equipes
+### `src/times.js` — cadastro de equipes
 
 | Função | Como funciona |
 | --- | --- |
@@ -136,7 +135,7 @@ As opções **2** e **3** permitem listar os times e editar nome, sigla e curso.
 | `salvarTime` | Lê nome, sigla e curso. No cadastro, usa `INSERT` e mostra o novo ID. Na edição, busca os dados atuais e usa `UPDATE ... WHERE idTime = ?`. |
 | `excluirTime` | Executa `DELETE` para o ID informado. A chave estrangeira protege um time que ainda tem atletas ou outros vínculos no banco completo. |
 
-### `js/atletas.js` — inscrição e elenco
+### `src/atletas.js` — inscrição e elenco
 
 | Função | Como funciona |
 | --- | --- |

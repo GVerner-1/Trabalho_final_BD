@@ -4,10 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env js/menu.js",
-    "preparar-web": "node --env-file-if-exists=.env js/preparar-web.js",
-    "web": "node --env-file-if-exists=.env js/servidor.js",
-    "test:integration": "node --test tests/*.integration.test.js"
+    "start": "node --env-file-if-exists=.env src/menu.js",
+    "preparar-web": "node --env-file-if-exists=.env src/preparar-web.js",
+    "web": "node --env-file-if-exists=.env src/servidor.js"
   },
   "engines": {
     "node": ">=22.9.0"

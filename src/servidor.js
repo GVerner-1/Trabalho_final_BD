@@ -7,7 +7,7 @@ import { entrar, sair, identificar, exigir, ErroNegocio, paginas } from './acess
 import { consultarPainel } from './painel.js'
 import { alterarCadastro } from './cadastros.js'
 
-const raiz = fileURLToPath(new URL('../', import.meta.url))
+const pastaPublica = fileURLToPath(new URL('../public/', import.meta.url))
 const scriptsPublicos = new Set([
   'administrador.js', 'app.js', 'comissao.js', 'comum.js',
   'login.js', 'mesario.js', 'recursos.js', 'relatorios.js', 'visitante.js'
@@ -192,7 +192,7 @@ async function servirArquivo(res, caminhoUrl) {
   if ((prefixo && prefixo !== extensao) || (extensao === 'js' && !scriptsPublicos.has(nome))) {
     throw new ErroNegocio('Página não encontrada.', 404)
   }
-  const caminho = join(raiz, extensao, nome)
+  const caminho = join(pastaPublica, extensao, nome)
   const tipo = TIPOS[extname(nome)]
   let conteudo
   try {

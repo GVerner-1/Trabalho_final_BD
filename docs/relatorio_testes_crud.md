@@ -86,16 +86,9 @@ No provisionamento, executaram-se `CREATE SCHEMA`, `USE`, os dez `CREATE TABLE` 
 
 O atleta de teste foi criado pela API e atualizado. Um `SELECT` em outra conexão confirmou a atualização. A suíte encerrou somente o Node.js de testes, iniciou outro processo na mesma porta e verificou que a sessão anterior deixara de valer. Após novo login, o elenco retornou o atleta com o nome e a camisa atualizados. No Edge, o mesmo atleta apareceu depois de recarregar a página, selecionando novamente o time, e depois de sair e entrar pelo formulário. Após excluir o atleta pela API e reiniciar novamente o servidor de testes, ele continuou ausente na API e no MySQL.
 
-## Reprodução
+## Verificação na entrega
 
-1. Para uma futura rodada autorizada, use um esquema de testes provisionado com a versão atual de `sql/ddl_teste.sql`. O esquema usado na bateria original pode ainda estar sem os gatilhos. Para preservar esse esquema, use um novo nome de teste. Após configurar o `.env.test` para esse ambiente, execute na raiz do projeto:
-
-   ```powershell
-   npm.cmd run test:integration
-   ```
-
-2. Em outro ambiente, revise `sql/ddl_teste.sql` e execute-o com uma conta MySQL autorizada a criar o esquema de testes. Se `futsal_db_teste` já existir, escolha um nome exclusivo no formato `futsal_db_teste_<sufixo>` e ajuste apenas as instruções `CREATE SCHEMA` e `USE` da cópia a executar. Use um usuário próprio vinculado ao endereço local, com `SELECT`, `INSERT`, `UPDATE` e `DELETE` exclusivamente no esquema escolhido. Ao conceder os privilégios por esquema, escape os sublinhados quando `partial_revokes` estiver desativado. [Manual do MySQL sobre GRANT](https://dev.mysql.com/doc/refman/8.4/en/grant.html)
-3. Copie `.env.test.example` para `.env.test`, que é ignorado pelo Git, e preencha os dados da conta de testes. Use a porta 3001 ou outra porta livre diferente de 3000. A suíte verifica os privilégios e aborta se a conta tiver acesso indevido. Se o ambiente não tiver um navegador Chromium localizado automaticamente, informe o executável em `TEST_BROWSER` ou faça a conferência visual manualmente.
+Os arquivos da suíte automatizada foram retirados da árvore de entrega. O relatório registra os procedimentos e resultados obtidos em sua execução anterior. Para conferir a estrutura e as restrições sem gravar dados, selecione o esquema de avaliação e execute [as consultas de auditoria](../sql/consultas_dql.sql). O [README](../README.md) explica como iniciar a aplicação e preparar uma base de demonstração vazia.
 
 ## Limitações
 
