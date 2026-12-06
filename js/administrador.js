@@ -149,6 +149,7 @@ iniciar('administrador', dados => {
     },
     partidas: {
       titulo: 'Partidas', singular: 'partida', linhas: PARTIDAS,
+      preparar: prepararTimesDaPartida(INSCRICOES),
       colunas: [
         ['Data e hora', (p) => fmtDataHora(p.data_hora)], ['Torneio', (p) => rotuloTorneio(edicaoDe(p.idEdicao_torneio))],
         ['Fase', (p) => p.fase.replace('_', ' ')], ['Confronto', confronto, 'confronto'], ['Quadra', (p) => p.quadra]
@@ -258,10 +259,10 @@ iniciar('administrador', dados => {
     }
     configurarFiltro(busca, 'input', renderizar)
     renderizar()
-    $(`#${chave}-novo`).addEventListener('click', () => formulario(`Cadastrar ${e.singular}`, e.camposNovo ?? e.campos, {}, d => gravar(chave,null,d), e.validar?.()))
+    $(`#${chave}-novo`).addEventListener('click', () => formulario(`Cadastrar ${e.singular}`, e.camposNovo ?? e.campos, {}, d => gravar(chave,null,d), e.validar?.(), e.preparar))
     ligarBotoes(`#tb-${chave}`, [
       ...(e.extras ?? []).map(([id, , acao]) => [`#${chave}-${id}`, acao]),
-      [`#${chave}-editar`, (linha) => formulario(`Editar ${e.singular}`, e.campos, linha, d => gravar(chave,linha,d), e.validar?.(linha))],
+      [`#${chave}-editar`, (linha) => formulario(`Editar ${e.singular}`, e.campos, linha, d => gravar(chave,linha,d), e.validar?.(linha), e.preparar)],
       [`#${chave}-excluir`, (linha) => remover(chave,e, linha)]
     ])
     return (linhas) => {

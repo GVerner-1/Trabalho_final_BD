@@ -138,7 +138,7 @@ function ligarBotoes(alvo, pares) {
 
 // campos: { nome, rotulo, tipo, opcoes: [[valor, rótulo]], atributos, obrigatorio }
 // A tela precisa de <dialog id="dlg"><form></form></dialog>.
-function formulario(titulo, campos, valores, aoSalvar, validar) {
+function formulario(titulo, campos, valores, aoSalvar, validar, preparar) {
   const dialogo = $('#dlg')
   const form = $('form', dialogo)
   const entrada = (c) => {
@@ -156,6 +156,7 @@ function formulario(titulo, campos, valores, aoSalvar, validar) {
       <button type="submit" class="principal">Salvar</button>
     </div>`
   for (const c of campos) if (valores?.[c.nome] != null) form.elements[c.nome].value = valores[c.nome]
+  preparar?.(form, valores)
   $('[data-fechar]', form).onclick = () => dialogo.close()
   form.onsubmit = async (evento) => {
     evento.preventDefault()
@@ -175,6 +176,33 @@ function formulario(titulo, campos, valores, aoSalvar, validar) {
     } finally { botao.disabled = false }
   }
   dialogo.showModal()
+}
+
+function prepararTimesDaPartida(inscricoes) {
+  return (form, valores) => {
+    const edicao = form.elements.idEdicao_torneio
+    const time1 = form.elements.idTime1
+    const time2 = form.elements.idTime2
+    const opcoes = [...time1.options].map(({ value, text }) => [value, text])
+    time1.value = String(valores?.idTime1 ?? '')
+    time2.value = String(valores?.idTime2 ?? '')
+
+    function atualizar() {
+      const inscritos = new Set(inscricoes.filter((i) => String(i.idEdicao_torneio) === edicao.value).map((i) => String(i.idTime)))
+      const disponiveis = opcoes.filter(([id]) => inscritos.has(id))
+      const selecao1 = inscritos.has(time1.value) ? time1.value : ''
+      const selecao2 = inscritos.has(time2.value) && time2.value !== selecao1 ? time2.value : ''
+      const mensagem = disponiveis.length ? 'Selecione um time' : 'Nenhum time inscrito'
+      for (const [campo, selecionado, outro] of [[time1, selecao1, selecao2], [time2, selecao2, selecao1]]) {
+        const opcoesCampo = disponiveis.filter(([id]) => id !== outro).map(([id, nome]) => new Option(nome, id))
+        campo.replaceChildren(new Option(mensagem, ''), ...opcoesCampo)
+        campo.value = selecionado
+      }
+    }
+
+    for (const campo of [edicao, time1, time2]) campo.addEventListener('change', atualizar)
+    atualizar()
+  }
 }
 
 // Botões [data-aba="x"] mostram a seção <section id="aba-x" class="aba">.

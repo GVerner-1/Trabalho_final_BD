@@ -47,7 +47,7 @@ function montarComissao({EDICOES, TIMES, PARTIDAS, ARBITROS, ESCALAS, INSCRICOES
 }
 
 iniciar('comissao', dados => {
-  const { TIMES, EDICOES, PARTIDAS, ARBITROS, siglaDe, elenco, confronto } = dados
+  const { TIMES, EDICOES, PARTIDAS, ARBITROS, INSCRICOES, siglaDe, elenco, confronto } = dados
   const DURACOES = [15, 20, 30, 40].map((d) => [d, `${d} minutos`])
   const CRONOMETROS = [['Continuo', 'Contínuo'], ['Paralisado', 'Com paralisação']]
   const GRUPOS = [['Grupo A', 'Grupo A'], ['Grupo B', 'Grupo B'], ['Unico', 'Grupo único']]
@@ -86,6 +86,7 @@ iniciar('comissao', dados => {
     { nome: 'quadra', rotulo: 'Quadra', atributos: 'maxlength="100"' }
   ]
   const validarPartida = (d) => (d.idTime1 === d.idTime2 ? 'Um time não pode jogar contra si mesmo.' : '')
+  const prepararPartida = prepararTimesDaPartida(INSCRICOES)
 
   const camposArbitro = [
     { nome: 'nome', rotulo: 'Nome do árbitro', atributos: 'maxlength="100"' },
@@ -131,10 +132,10 @@ iniciar('comissao', dados => {
     ['Quadra', (p) => p.quadra]
   ], PARTIDAS)
   ligarBotoes('#tb-partidas', [
-    ['#editar-partida', (p) => formulario('Editar partida', camposPartida, p, d => gravar('partidas',p,d), validarPartida)],
+    ['#editar-partida', (p) => formulario('Editar partida', camposPartida, p, d => gravar('partidas',p,d), validarPartida, prepararPartida)],
     ['#excluir-partida', (p) => excluir(`a partida ${confronto(p)}`,'partidas',p)]
   ])
-  $('#nova-partida').addEventListener('click', () => formulario('Cadastrar partida', camposPartida, {}, d => gravar('partidas',null,d), validarPartida))
+  $('#nova-partida').addEventListener('click', () => formulario('Cadastrar partida', camposPartida, {}, d => gravar('partidas',null,d), validarPartida, prepararPartida))
 
   // ---------- árbitros ----------
   tabela('#tb-arbitros', [

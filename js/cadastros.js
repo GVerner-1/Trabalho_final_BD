@@ -66,11 +66,25 @@ function informarConflito(motivo, partida) {
   throw new ErroNegocio(`${motivo}. Conflito com a partida #${partida.idPartida}, em ${data.split('-').reverse().join('/')} às ${hora.slice(0, 5)}, na quadra ${partida.quadra}.`, 409)
 }
 
-async function validarHorarioPartida(conexao, registro) {
-  if (!registro.idTime1 || !registro.idTime2 || !registro.quadra) throw new ErroNegocio('Informe as duas equipes e a quadra da partida.')
-  const [[edicao]] = await conexao.execute('SELECT duracao_partida FROM edicao_torneio WHERE idEdicao_torneio = ?', [registro.idEdicao_torneio ?? null])
+async function validarInscricoesDaPartida(conexao, registro) {
+  const { idEdicao_torneio, idTime1, idTime2 } = registro
+  if (!idEdicao_torneio || !idTime1 || !idTime2) throw new ErroNegocio('Selecione a edição e as duas equipes da partida.')
+  const [[edicao]] = await conexao.execute(`
+    SELECT e.duracao_partida, i1.idTime AS time1_inscrito, i2.idTime AS time2_inscrito
+    FROM edicao_torneio e
+    LEFT JOIN inscricao_equipe i1 ON i1.idEdicao_torneio = e.idEdicao_torneio AND i1.idTime = ?
+    LEFT JOIN inscricao_equipe i2 ON i2.idEdicao_torneio = e.idEdicao_torneio AND i2.idTime = ?
+    WHERE e.idEdicao_torneio = ?
+    LOCK IN SHARE MODE`, [idTime1, idTime2, idEdicao_torneio])
   if (!edicao) throw new ErroNegocio('Escolha um torneio válido.')
-  const partida = prepararHorario(registro, edicao.duracao_partida)
+  if (edicao.time1_inscrito === null) throw new ErroNegocio('O Time 1 não está inscrito na edição selecionada.', 409)
+  if (edicao.time2_inscrito === null) throw new ErroNegocio('O Time 2 não está inscrito na edição selecionada.', 409)
+  return edicao.duracao_partida
+}
+
+async function validarHorarioPartida(conexao, registro, duracao) {
+  if (!registro.quadra) throw new ErroNegocio('Informe a quadra da partida.')
+  const partida = prepararHorario(registro, duracao)
   const agenda = await consultarAgenda(conexao)
   partida.idTime1 = Number(partida.idTime1)
   partida.idTime2 = Number(partida.idTime2)
@@ -175,6 +189,13 @@ export async function alterarCadastro(banco, recurso, metodo, ids, corpo, usuari
       } else if (Number(corpo.jogos_suspensao) > 1) throw new ErroNegocio('O agravamento é atribuição da comissão.',403)
     }
     if (metodo === 'DELETE') {
+      if (recurso === 'inscricoes') {
+        const [partidas] = await conexao.execute(`
+          SELECT idPartida FROM partida
+          WHERE idEdicao_torneio = ? AND (idTime1 = ? OR idTime2 = ?)
+          LIMIT 1`, [anterior.idEdicao_torneio, anterior.idTime, anterior.idTime])
+        if (partidas.length) throw new ErroNegocio('Esta inscrição não pode ser excluída porque a equipe tem partidas nesta edição.', 409)
+      }
       await conexao.execute('DELETE FROM ' + tabela + ' WHERE ' + onde,ids)
     } else {
       const dados = {}
@@ -198,7 +219,10 @@ export async function alterarCadastro(banco, recurso, metodo, ids, corpo, usuari
           ? horarioNormalizado(registro[campo]) !== horarioNormalizado(anterior[campo])
           : String(registro[campo]) !== String(anterior[campo])
       )))
-      if (horarioMudou) await validarHorarioPartida(conexao, registro)
+      if (recurso === 'partidas') {
+        const duracao = await validarInscricoesDaPartida(conexao, registro)
+        if (horarioMudou) await validarHorarioPartida(conexao, registro, duracao)
+      }
       if (alteraDuracao && Number(registro.duracao_partida) > Number(anterior.duracao_partida)) {
         await validarAumentoDeDuracao(conexao, anterior.idEdicao_torneio, Number(registro.duracao_partida))
       }

@@ -1,6 +1,6 @@
 # CRUD de futsal universitário
 
-Este é o módulo de inscrição de atletas e consulta de elencos da Entrega 2. Ele roda no navegador e no terminal. Cada atleta pertence a um time e cada time pode ter até 15 atletas. O servidor Node.js recebe os pedidos do navegador e executa as consultas SQL no MySQL. O menu de terminal também usa esse banco. Os cadastros ficam no MySQL entre uma execução e outra.
+A Copa UFES é um sistema de gestão de campeonatos universitários de futsal. O CRUD de times e atletas funciona no navegador e no terminal. Cada atleta tem um time atual, e cada elenco atual pode ter até 15 atletas. O MySQL é a única fonte persistente dos registros. O servidor e o terminal executam `INSERT`, `SELECT`, `UPDATE` e `DELETE` com `mysql2`. A carga de demonstração é um script SQL. Os dados mantidos no navegador servem à apresentação, à seleção e aos filtros temporários, e as sessões de login têm finalidade de autenticação.
 
 ## Pastas do projeto
 
@@ -29,6 +29,8 @@ npm.cmd run preparar-web
 ```
 
 O comando usa as definições de `sql/ddl_futsal.sql` para criar as tabelas ausentes. Na primeira criação da conta `admin@ufes.br`, mostra a senha gerada no terminal. Guarde-a. Nas próximas execuções, a conta conserva a senha. É possível escolher outro e-mail passando-o após `--`.
+
+Para usar um banco existente com as tabelas, os gatilhos e as contas já configurados, siga direto para o passo 3. `preparar-web` cria tabelas e gatilhos ausentes com uma conta MySQL autorizada. O instalador interpreta as diretivas `DELIMITER` no arquivo e envia cada `CREATE TRIGGER` inteiro pelo `mysql2`. `DELIMITER` pertence ao cliente SQL. Alterações em tabelas existentes precisam de migração própria. O arquivo `ddl_futsal.sql` completo é destinado à recriação da base de exemplo. [Manual do MySQL sobre delimitadores](https://dev.mysql.com/doc/refman/8.4/en/stored-programs-defining.html)
 
 Para demonstrar o campeonato em um banco novo, prepare a estrutura com `npm.cmd run preparar-web -- --somente-tabelas` e importe `sql/dml_futsal.sql` uma única vez nas tabelas vazias de `futsal_db`. A carga já cria as três contas de demonstração, por isso use `--somente-tabelas` antes da importação. O arquivo usa IDs da carga original. Se já houver dados, use outro banco para a demonstração.
 
@@ -61,7 +63,41 @@ As três contas abaixo já vêm na carga `sql/dml_futsal.sql`. Para configurá-l
 
 Para experimentar os perfis, entre como administrador e use **Usuários → Cadastrar usuário**. Informe e-mail, senha, perfil e situação ativa. Depois clique em **Sair** e entre com a nova conta. O visitante entra pelo botão **Entrar como visitante**.
 
-O login consulta a tabela `usuario`. O servidor verifica a sessão e o perfil antes de liberar cada operação. O navegador recebe os dados do painel de `/api/painel/` e envia os formulários à API. A classificação usa os placares da fase de grupos, a marca de classificado vem da inscrição e a artilharia conta os gols da súmula. A tela considera encerradas as partidas cuja data e hora já passaram; o placar é informado no formulário da partida.
+O login consulta a tabela `usuario`. O servidor verifica a sessão e o perfil antes de liberar cada operação. O navegador recebe os dados do painel de `/api/painel/` e envia os formulários à API. A classificação usa os placares da fase de grupos, a marca de classificado vem da inscrição e a artilharia conta os gols da súmula. A tela considera encerradas as partidas cuja data e hora já passaram. O placar é informado no formulário da partida.
+
+## Integridade de partidas
+
+Cada partida referencia duas inscrições da mesma edição em `inscricao_equipe`, cuja chave primária é `(idEdicao_torneio, idTime)`. A `fk_partida_inscricao_time1` usa `(idEdicao_torneio, idTime1)` e a `fk_partida_inscricao_time2` usa `(idEdicao_torneio, idTime2)`. Ambas usam `ON DELETE RESTRICT` e `ON UPDATE RESTRICT`, impedindo excluir ou trocar a chave de uma inscrição usada em uma partida. Campos como grupo e situação de classificação ainda podem ser editados.
+
+O servidor verifica se a edição existe, se as equipes são diferentes e se ambas estão inscritas. A consulta parametrizada usa a mesma transação do cadastro. Os formulários de Administrador e Comissão usam as inscrições retornadas pela API para limitar as opções à edição selecionada. A validação de conflitos da agenda permanece ativa. Segundo o teste manual informado pelo responsável do projeto, o MySQL retornou **1452** ao tentar atribuir à partida 1 o time 99, que não estava inscrito na edição 1. Esse teste de escrita não precisa ser repetido no banco em uso.
+
+A bateria original mostrou que o SQL direto aceitava `idTime1 = idTime2`. Conforme o teste manual informado pelo responsável, a tentativa de adicionar um `CHECK` encontrou o erro MySQL **3823** por envolver colunas usadas em chaves estrangeiras com atualização em cascata. A solução adotada usa `trg_partida_times_distintos_insert` (`BEFORE INSERT`) e `trg_partida_times_distintos_update` (`BEFORE UPDATE`). Ambos rejeitam `NEW.idTime1 = NEW.idTime2` com SQLSTATE **`45000`**, erro **1644** e a mensagem `Uma partida deve possuir dois times distintos.`.
+
+No banco principal, o responsável relatou que os testes manuais de inserção e atualização inválidas foram rejeitados com 1644 e que executou `ROLLBACK` em seguida. A auditoria somente leitura confirmou os dois gatilhos, as chaves compostas e zero partidas com equipes iguais ou sem inscrição. A bateria completa após a correção continua pendente. [Relatório de testes](docs/relatorio_testes_crud.md)
+
+No MySQL 8.4, ações em cascata de chaves estrangeiras não disparam gatilhos na tabela filha. Os gatilhos garantem a regra nas gravações diretas em `partida`. No modelo atual, as chaves compostas restringem mudanças nas chaves das inscrições usadas em partidas, e a API não edita chaves primárias de times e edições. Alterações administrativas de identificadores exigem revisão das relações e da integridade após a operação. [Manual do MySQL sobre chaves estrangeiras](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html)
+
+Para auditar uma instalação, selecione o esquema no Workbench e execute [consultas_dql.sql](sql/consultas_dql.sql). O script conta as dez tabelas, inspeciona as chaves compostas e os gatilhos, e lista inconsistências de partidas e súmulas sem gravar registros. Para testar o formulário, reinicie com `npm.cmd run web`, abra **Partidas → Cadastrar partida** como Administrador ou Comissão e alterne entre duas edições. Confira a lista de times, a limpeza de escolhas incompatíveis e a exclusão recíproca entre os campos. Feche sem salvar se estiver usando o banco corrente.
+
+### Atualização do modelo no Workbench
+
+1. O `.mwb` salvo contém as dez tabelas e as 14 chaves estrangeiras do DDL, incluindo as duas chaves compostas. Os gatilhos ainda não constam no arquivo. Para incorporá-los, abra o Workbench e use **Database → Reverse Engineer** em um modelo novo, na conexão com o `futsal_db`.
+2. Selecione apenas o esquema da Copa UFES. Em **Select Objects**, importe as dez tabelas e marque **Place imported objects on a diagram**. Conclua em **Execute → Next → Finish**.
+3. Abra o diagrama EER e confira em **partida → Foreign Keys** os dois vínculos com `inscricao_equipe`. Verifique a ordem das colunas e as regras `RESTRICT` de exclusão e atualização.
+4. Abra **partida → Triggers**, selecione `BEFORE INSERT` e `BEFORE UPDATE` e confira os nomes, a comparação dos dois times e o `SIGNAL SQLSTATE '45000'`. Gatilhos são objetos associados à tabela e podem não aparecer no desenho do EER.
+5. Salve o resultado como outro `.mwb` e compare-o com o modelo anterior antes de substituir o arquivo de entrega. A engenharia reversa lê a estrutura existente. [Manual de engenharia reversa](https://dev.mysql.com/doc/workbench/en/wb-reverse-engineer-live.html) · [Editor de gatilhos](https://dev.mysql.com/doc/workbench/en/wb-table-editor-triggers-tab.html)
+
+### Dicionário de dados e matriz de rastreabilidade
+
+Concilie o dicionário com o DDL das dez tabelas: `edicao_torneio`, `time`, `arbitro`, `usuario`, `inscricao_equipe`, `atleta`, `inscricao_atleta`, `partida`, `partida_arbitro` e `sumula_evento`. No verbete de `partida`, registre as duas chaves compostas e a regra de negócio **os dois times de um confronto devem ser distintos**, com os eventos dos gatilhos, a condição e o erro. Documente a chave de `inscricao_atleta`, sua associação com a equipe por edição e a diferença entre esse vínculo e `atleta.idTime`. O PDF acadêmico precisa incorporar essas referências na próxima revisão.
+
+Na matriz acadêmica, registre que cadastrar ou editar partidas consulta `edicao_torneio` e `inscricao_equipe` e grava `partida`. A exclusão de inscrição consulta `partida` e só exclui de `inscricao_equipe` quando os vínculos permitem. A consulta de elenco por edição lê `edicao_torneio`, `inscricao_equipe`, `inscricao_atleta` e `atleta`. Revise os demais requisitos usando as operações efetivamente disponíveis para autenticação, cadastros, escalas, súmula e relatórios. A matriz permanece na documentação.
+
+## Proposta futura para preservar o histórico
+
+- Mantenha `atleta.idTime` para o elenco atual e use `inscricao_atleta` para o histórico por edição. Defina no regulamento se uma transferência durante a edição é permitida. Se for, registre a vigência da inscrição e exija que o vínculo seja válido na data da partida. Se for proibida, considere uma chave única para `(idEdicao_torneio, idAtleta)` após revisar duplicidades.
+- Vincule cada evento à equipe representada e à inscrição válida na partida. Hoje a validação de novos eventos usa o time atual do atleta, e o evento guarda a partida, o atleta e os dados disciplinares. Ao migrar, preserve gols, cartões e suspensões e separe os casos ambíguos para revisão manual. O time atual sozinho não comprova a equipe de um evento antigo.
+- Calcule a artilharia pela equipe registrada no evento e concilie o placar por equipe com a súmula antes de confirmar o resultado. Trate a disputa de pênaltis separadamente dos gols do jogo. As consultas de auditoria já permitem localizar divergências e gols sem atribuição histórica unívoca. A conciliação automática e a migração histórica ficam para uma etapa posterior.
 
 ## Exemplo pelo terminal
 

@@ -9,7 +9,7 @@ import { alterarCadastro } from './cadastros.js'
 
 const raiz = fileURLToPath(new URL('../', import.meta.url))
 const scriptsPublicos = new Set([
-  'administrador.js', 'app.js', 'comissao.js', 'comum.js', 'dados-exemplo.js',
+  'administrador.js', 'app.js', 'comissao.js', 'comum.js',
   'login.js', 'mesario.js', 'recursos.js', 'relatorios.js', 'visitante.js'
 ])
 const PORTA = Number(process.env.PORT || 3000)
@@ -140,6 +140,13 @@ rota('DELETE', '/api/atletas/(\\d+)', async (_, id) => {
 function traduzirErro(erro) {
   if (erro instanceof ErroNegocio) return [erro.status, erro.message]
   const detalhe = erro.sqlMessage ?? ''
+  const inscricaoPartida = /fk_partida_inscricao_time([12])/.exec(detalhe)
+  if (inscricaoPartida && erro.code === 'ER_NO_REFERENCED_ROW_2') {
+    return [409, `O Time ${inscricaoPartida[1]} não está inscrito na edição selecionada.`]
+  }
+  if (inscricaoPartida && erro.code === 'ER_ROW_IS_REFERENCED_2') {
+    return [409, 'A inscrição está vinculada a uma partida e não pode ser removida ou transferida.']
+  }
   if (erro.code === 'ER_DUP_ENTRY') {
     if (detalhe.includes('uk_time_sigla')) return [409, 'Essa sigla já está cadastrada.']
     if (detalhe.includes('uk_atleta_matricula')) return [409, 'Essa matrícula já está cadastrada.']

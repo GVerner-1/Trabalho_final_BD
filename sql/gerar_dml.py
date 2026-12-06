@@ -31,6 +31,11 @@ def nome_aleatorio():
     return f"{random.choice(NOMES)} {random.choice(SOBRENOMES)} {random.choice(SOBRENOMES)}"
 
 
+def validar_equipes_partida(id_edicao, time1, time2, inscritos):
+    if time1 == time2 or time1 not in inscritos or time2 not in inscritos:
+        raise ValueError(f"Partida inválida na edição {id_edicao}: times {time1} e {time2}.")
+
+
 def adicionar_copa_ufes(linhas, atletas_por_time, id_edicao, id_real, primeiro_atleta, primeira_partida):
     def inserir(tabela, colunas, registros):
         campos = ", ".join(f"`{coluna}`" for coluna in colunas.split())
@@ -52,6 +57,7 @@ def adicionar_copa_ufes(linhas, atletas_por_time, id_edicao, id_real, primeiro_a
     ])
     elencos = {**atletas_por_time, id_real: list(range(primeiro_atleta, primeiro_atleta + len(real)))}
     times = [id_real, *range(1, 32)]
+    inscritos = set(times)
     grupos = [times[i:i + 4] for i in range(0, len(times), 4)]
     inserir("inscricao_equipe", "idEdicao_torneio idTime grupo classificado", [
         f"{id_edicao}, {time}, 'Grupo {letra}', {int(posicao < 2)}"
@@ -70,6 +76,7 @@ def adicionar_copa_ufes(linhas, atletas_por_time, id_edicao, id_real, primeiro_a
     sorteio = random.Random(2026)
 
     def registrar_partida(fase, inicio, mandante, visitante, gols, penaltis=(None, None)):
+        validar_equipes_partida(id_edicao, mandante, visitante, inscritos)
         indice = len(partidas)
         id_partida = primeira_partida + indice
         quadra = QUADRAS[indice % len(QUADRAS)]
@@ -250,6 +257,7 @@ for p_id in range(1, QTD_PARTIDAS + 1):
         t1, t2 = random.sample(ed_equipas[grupo_escolhido], 2)
     else:
         t1, t2 = random.sample(ed_equipas["classificados"], 2)
+    validar_equipes_partida(ed_id, t1, t2, ed_equipas["Grupo A"] + ed_equipas["Grupo B"])
 
     dias_intervalo = (ed_dados["fim"] - ed_dados["inicio"]).days
     dia_partida = ed_dados["inicio"] + timedelta(days=random.randint(0, dias_intervalo))

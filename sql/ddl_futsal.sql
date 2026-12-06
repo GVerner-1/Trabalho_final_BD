@@ -117,7 +117,13 @@ CREATE TABLE `partida` (
     ON DELETE RESTRICT ON UPDATE CASCADE,
   CONSTRAINT `fk_partida_time2`
     FOREIGN KEY (`idTime2`) REFERENCES `time` (`idTime`)
-    ON DELETE RESTRICT ON UPDATE CASCADE
+    ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT `fk_partida_inscricao_time1`
+    FOREIGN KEY (`idEdicao_torneio`, `idTime1`) REFERENCES `inscricao_equipe` (`idEdicao_torneio`, `idTime`)
+    ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT `fk_partida_inscricao_time2`
+    FOREIGN KEY (`idEdicao_torneio`, `idTime2`) REFERENCES `inscricao_equipe` (`idEdicao_torneio`, `idTime`)
+    ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB;
 
 CREATE TABLE `partida_arbitro` (
@@ -153,3 +159,27 @@ CREATE TABLE `sumula_evento` (
     FOREIGN KEY (`idAtleta`) REFERENCES `atleta` (`idAtleta`)
     ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB;
+
+DELIMITER $$
+
+CREATE TRIGGER trg_partida_times_distintos_insert
+BEFORE INSERT ON partida
+FOR EACH ROW
+BEGIN
+    IF NEW.idTime1 = NEW.idTime2 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Uma partida deve possuir dois times distintos.';
+    END IF;
+END$$
+
+CREATE TRIGGER trg_partida_times_distintos_update
+BEFORE UPDATE ON partida
+FOR EACH ROW
+BEGIN
+    IF NEW.idTime1 = NEW.idTime2 THEN
+        SIGNAL SQLSTATE '45000'
+        SET MESSAGE_TEXT = 'Uma partida deve possuir dois times distintos.';
+    END IF;
+END$$
+
+DELIMITER ;

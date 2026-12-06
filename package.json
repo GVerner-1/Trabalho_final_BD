@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env js/menu.js",
     "preparar-web": "node --env-file-if-exists=.env js/preparar-web.js",
-    "web": "node --env-file-if-exists=.env js/servidor.js"
+    "web": "node --env-file-if-exists=.env js/servidor.js",
+    "test:integration": "node --test tests/*.integration.test.js"
   },
   "engines": {
     "node": ">=22.9.0"
